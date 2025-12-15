@@ -1,0 +1,119 @@
+---
+title: "Puntos de Atención Financiera por cada 1.000 km²"
+subtitle: "Ficha metodológica"
+author: "Sistema integrado de indicadores Geospaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-FN-001` |
+| Nombre del indicador | **Puntos de Atención Financiera por cada 1.000 km²** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Banco Central del Ecuador (BCE) |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la disponibilidad geográfica de la infraestructura financiera (agencias, sucursales, cajeros, corresponsales no bancarios, etc.) por unidad de superficie. Refleja la cobertura territorial de servicios financieros formales a nivel provincial, a partir de la información administrativa publicada por el Banco Central del Ecuador (BCE).
+
+> **Fórmula**:
+> $$\text{Tasa} = \left( \frac{\text{Número de puntos de atención financieros en la provincia}}{\text{Superficie de la provincia en km²}} \right) \times 1.000$$
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas de Inclusión Financiera.
+-   **Institución responsable**: Banco Central del Ecuador (BCE).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: [https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html](https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia.
+- **Valor relevante**: El valor se obtiene directamente de la variable `puntos_de_atencion_por_cada_1,000_km2` de la base de datos `INCFINPUNTATEN`.
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos del BCE sobre Puntos de Atención para el año de interés.
+2.  Para cada provincia, registrar el valor directamente de la columna `puntos_de_atencion_por_cada_1,000_km2`.
+
+```{r observacion-densidad-paf, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de origen del BCE
+bce_puntos_atencion <- read_dta("data/INCFINPUNTATEN2024.dta")
+
+# 1. Seleccionar las variables de interés
+# El cálculo no es necesario ya que el indicador está pre-calculado en la fuente.
+datos_indicador <- bce_puntos_atencion %>%
+  select(
+    provincia, 
+    valor_indicador = `puntos_de_atencion_por_cada_1,000_km2`
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial de la extracción del dato. El valor del indicador es una observación directa del registro del BCE.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial para visualizar la densidad de la infraestructura financiera en el territorio.
+-   **Gráfico de barras horizontales** para comparar la tasa entre provincias.
+-   **Tabla de datos** que detalle la tasa para cada provincia.
+
+## Limitaciones
+
+-   El indicador mide la presencia de infraestructura, pero no su capacidad, calidad de servicio u horarios de atención.
+-   La serie histórica disponible para este indicador es limitada (2015-2018).
+-   No distingue entre los diferentes tipos de puntos de atención; un cajero automático tiene el mismo peso que una sucursal completa.
+
+## Usos del indicador
+
+-   Analizar la cobertura y la capilaridad de la red de servicios financieros en el territorio nacional.
+-   Servir como insumo para políticas de expansión de la inclusión financiera y reducción de brechas de acceso geográfico.
+-   Identificar provincias con baja densidad de puntos de atención que podrían requerir intervenciones para mejorar el acceso físico a servicios financieros.
+
+
+## Referencias
+
+-   Banco Central del Ecuador. (2024). Estadísticas de Inclusión Financiera. https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html
+-   Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia")
+
+var_num <- c(
+  "Puntos de atención financiera por 1.000 km²" = "tasa_puntos_atencion_1000km2"
+)
+
+operacion <- function(tabla){
+  tabla
+}
+
+salida <- c("Puntos de Atención Financiera por cada 1.000 km²" = "Puntos de atención financiera por 1.000 km²")
+
+tipo <- "numero"
+
+```

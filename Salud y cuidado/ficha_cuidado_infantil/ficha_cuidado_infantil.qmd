@@ -1,0 +1,143 @@
+---
+title: "Número de empresas de cuidado infantil por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-SC-001` |
+| Nombre del indicador | **Número de empresas de cuidado infantil por cada 100.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de empresas dedicadas a la educación preprimaria (inicial) y al cuidado diurno de niños (guarderías), en relación con la población de un territorio, según el Registro Estadístico de Empresas (REEM).
+
+> **Fórmula**: 
+> $$\text{Tasa} = \left( \frac{\text{Número de empresas de cuidado infantil}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **P8510** y **Q8890**. Dado que los datos del REEM se encuentran a este nivel de agregación (4 dígitos), este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+    - **De la clase P8510 - Enseñanza preprimaria y primaria:**
+        - **P8510.11**: Educación preprimaria o inicial (3 a 5 años).
+        - **P8510.12**: Educación preprimaria o inicial especial (para alumnos con discapacidad).
+        - **P8510.21**: Educación primaria (primero a séptimo de básica).
+        - **P8510.22**: Educación primaria especial.
+        - **P8510.23**: Programas de alfabetización para adultos en nivel primario.
+    - **De la clase Q8890 - Otras actividades de asistencia social sin alojamiento:**
+        - **Q8890.01**: Actividades de guardería o atención diurna de niños.
+        - **Q8890.02**: Servicios diurnos para personas sin hogar y otros grupos socialmente desfavorecidos.
+        - **Q8890.03**: Actividades de bienestar social, orientación y adopción para niños y adolescentes.
+        - **Q8890.04**: Servicios de asesoramiento (economía doméstica, matrimonial, etc.) y actividades comunitarias.
+        - **Q8890.05**: Actividades de determinación del derecho a recibir prestaciones sociales.
+        - **Q8890.09**: Actividades de ayuda a víctimas de desastres, refugiados, inmigrantes, etc.
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM cuya actividad económica CIIU sea `P8510` o `Q8890`.
+2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-recreacion, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2021.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_infantil <- c("P8510", "Q8890")
+
+empresas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_infantil) %>%
+  count(cod_cant_estab, name = "n_empresas_infantil")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_empresas_infantil = replace_na(n_empresas_infantil, 0),
+    tasa_infantil_100k = (n_empresas_infantil / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de empresas y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   La clasificación CIIU agrupa actividades diversas dentro de las mismas clases, lo que puede afectar la precisión del indicador.
+-   El REEM solo considera empresas formales, por lo que no refleja la existencia de servicios informales o comunitarios.
+-   El indicador mide únicamente la cantidad de establecimientos, sin información sobre su calidad, capacidad de atención o accesibilidad.
+
+## Usos del indicador
+
+-   Diagnosticar la oferta formal de servicios de educación inicial y cuidado diurno.
+-   Servir como insumo para políticas de desarrollo infantil y de apoyo a familias trabajadoras.
+-   Identificar áreas con déficits en la cobertura de servicios de cuidado infantil.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Empresas de cuidado infantil" = "emp_cuidado_infantil",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_cuidado_infantil_100k = emp_cuidado_infantil / poblacion * 100000)
+}
+
+salida <- c("Número de empresas de cuidado infantil por cada 100.000 habitantes" =  "tasa_cuidado_infantil_100k")
+
+tipo <- "tasa"
+
+```

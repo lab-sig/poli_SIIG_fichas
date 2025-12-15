@@ -1,0 +1,126 @@
+---
+title: "Tasa de Cuentas Corrientes por cada 10.000 habitantes (15+ años)"
+subtitle: "Ficha metodológica"
+author: "Sistema integrado de indicadores Geospaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-FN-006` |
+| Nombre del indicador | **Tasa de Cuentas Corrientes por cada 10.000 habitantes (15+ años)** |
+| Unidad de medida | Tasa por 10.000 habitantes |
+| Fuente | Banco Central del Ecuador (BCE) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la proporción de cuentas corrientes existentes en un territorio en relación con la población mayor de 15 años. Refleja el nivel de acceso de la población adulta a servicios financieros transaccionales (manejo de ingresos y pagos) y permite identificar diferencias territoriales en la bancarización, a partir de los registros administrativos del Banco Central del Ecuador (BCE) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**:
+> $$\text{Tasa} = \left( \frac{\text{Número total de cuentas corrientes}}{\text{Población de 15 años o más}} \right) \times 10.000$$
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas de Inclusión Financiera y Proyecciones Poblacionales.
+-   **Institución responsable**: Banco Central del Ecuador (BCE) e Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: [https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html](https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html) y [https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/](https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia.
+- **Valor relevante**: Número total de cuentas corrientes por provincia (población de 15 años o más) y población de 15 años o más por provincia según proyecciones del INEC.
+    
+## Metodología de cálculo
+
+1.  Obtener la base de datos del BCE sobre cuentas para el año de interés.
+2.  Filtrar los registros para seleccionar únicamente aquellos donde `tipo_cuenta` sea "Corriente".
+3.  Para cada provincia, registrar el número total de cuentas.
+4.  Obtener el dato de la población de 15 años o más para cada provincia del INEC.
+5.  Aplicar la fórmula de la tasa, dividiendo el numerador para el denominador y multiplicando por 1.000.
+
+```{r calculo-tasa-corriente, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+bce_cuentas_corrientes <- read_dta("data/INCFINCUENTASCORRIENTES2024.dta")
+poblacion_provincial <- read_csv("data/proyecciones_poblacionales_2024.csv")
+
+# 1. Obtener el número de cuentas corrientes por provincia
+cuentas_por_provincia <- bce_cuentas_corrientes %>%
+  filter(tipo_cuenta == "Corriente") %>%
+  select(provincia, n_cuentas_corrientes = numero_de_cuentas_mayores_a_15_anos)
+
+# 2. Unir con los datos de población de 15+ años y calcular la tasa
+datos_indicador <- cuentas_por_provincia %>%
+  left_join(poblacion_provincial, by = "provincia") %>%
+  mutate(
+    tasa_corriente_por_10k_hab_15mas = (n_cuentas_corrientes / poblacion_15_mas) * 10000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos del BCE son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+## Visualización recomendada
+
+- **Mapa coroplético** a nivel provincial para mostrar la distribución territorial de la tasa de cuentas corrientes.
+- **Gráfico de barras horizontales** para comparar entre provincias.
+- **Tabla de datos** con el número de cuentas corrientes, la población de 15 años o más y la tasa calculada por provincia.
+
+## Limitaciones
+
+- El indicador depende de la disponibilidad y calidad de los registros administrativos.
+- No refleja la intensidad de uso, el monto o la frecuencia de las operaciones asociadas a las cuentas.
+- Cambios metodológicos en la fuente pueden afectar la comparabilidad de los datos en el tiempo.
+
+## Usos del indicador
+
+-   Analizar la profundidad del uso de servicios financieros transaccionales en la población.
+-   Servir como insumo para políticas de inclusión financiera y formalización económica.
+-   Identificar provincias con baja penetración de cuentas corrientes, lo que podría indicar una menor actividad comercial formal o barreras de acceso.
+
+
+## Referencias
+
+-   Banco Central del Ecuador. (2024). Estadísticas de Inclusión Financiera. https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html
+-   Instituto Nacional de Estadística y Censos. (2024). Proyecciones Poblacionales. https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/
+-   Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia")
+
+var_num <- c("Cuentas corrientes por 10.000 (15+)" = "tasa_cuentas_corrientes_10k_adultos")
+
+operacion <- function(tabla){
+  tabla
+}
+
+salida <- c("Tasa de Cuentas Corrientes por cada 10.000 habitantes (15+ años)" = "Cuentas corrientes por 10.000 (15+)")
+
+tipo <- "numero"
+
+```

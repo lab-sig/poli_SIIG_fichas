@@ -1,0 +1,138 @@
+---
+title: "Número de empresas de producción artística y cultural por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-AE-002` |
+| Nombre del indicador | **Número de empresas de producción artística y cultural por cada 100.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2023 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de empresas dedicadas a actividades creativas, artísticas, de entretenimiento y de gestión de museos en relación con la población de un territorio, a partir de la información del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de empresas de producción artística y cultural}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+-   **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **R9000** y **R9102**. Dado que los datos del REEM se encuentran a este nivel de agregación (4 dígitos), este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+    -   **De la clase R9000 - Actividades creativas, artísticas y de entretenimiento:**
+        -   **R9000.01**: Producción de obras de teatro, conciertos, óperas, espectáculos de danza y otras actividades escénicas (grupos, circos, orquestas), incluyendo actividades de directores, productores, diseñadores, técnicos de iluminación y sonido, etc.
+        -   **R9000.02**: Actividades de artistas individuales como escritores, directores, músicos, conferencistas, escultores, pintores, dibujantes y restauradores de obras de arte.
+        -   **R9000.03**: Gestión de salas de conciertos, teatros y otras instalaciones similares.
+        -   **R9000.04**: Actividades de productores o empresarios de espectáculos artísticos en vivo, con o sin instalaciones propias.
+        -   **R9000.05**: Actividades de periodistas independientes.
+    -   **De la clase R9102 - Actividades y gestión de museos:**
+        -   **R9102.00**: Actividades de museos de todo tipo (arte, historia, ciencias, etc.), gestión de lugares y edificios históricos.
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM clasificadas en `R9000` o `R9102` por provincia y cantón.
+2.  Obtener la población total correspondiente del INEC.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-artisticas, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2023.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2023.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_artisticas <- c("R9000", "R9102")
+
+empresas_artisticas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_artisticas) %>%
+  count(cod_cant_estab, name = "n_empresas_artisticas")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_artisticas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_empresas_artisticas = replace_na(n_empresas_artisticas, 0),
+    tasa_artistica_100k = (n_empresas_artisticas / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según la tasa.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenados por valor.
+-   **Tabla de datos** con número de empresas y tasa por cada categoría principal.
+
+## Limitaciones
+
+-   El indicador depende de la disponibilidad y calidad de los registros administrativos.
+-   No incorpora información cualitativa sobre el alcance, tamaño o relevancia cultural de las empresas.
+-   Cambios en la clasificación o metodología de la fuente pueden afectar la comparabilidad en el tiempo.
+
+## Usos del indicador
+
+-   Diagnosticar la vitalidad y concentración del sector creativo y cultural en el territorio.
+-   Servir como insumo para el diseño de políticas de fomento a las artes y la cultura.
+-   Identificar clústeres de industrias creativas con potencial para el desarrollo económico y turístico.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Empresas artísticas y culturales" = "empresa_art_cult",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_empresas_art_cult_100k = empresa_art_cult / poblacion * 100000)
+}
+
+
+salida <- c("Número de empresas de producción artística y cultural por cada 100.000 habitantes" =  "tasa_empresas_art_cult_100k")
+
+tipo <- "tasa"
+
+```

@@ -1,0 +1,124 @@
+---
+title: "Promedio de Cuentas de Depósito a Plazo por Cliente"
+subtitle: "Ficha metodológica"
+author: "Sistema integrado de indicadores Geospaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-FN-007` |
+| Nombre del indicador | **Promedio de Cuentas de Depósito a Plazo por Cliente** |
+| Unidad de medida | Razón (decimal) |
+| Fuente | Banco Central del Ecuador (BCE) |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Promedio |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la relación promedio entre el número de cuentas de depósito a plazo y los clientes que poseen este producto en el sistema financiero. Refleja la intensidad con la que los usuarios utilizan los depósitos a plazo como instrumento de ahorro o inversión a nivel territorial, a partir de los registros administrativos del Banco Central del Ecuador (BCE).
+
+> **Fórmula**:
+> $$\text{Promedio} = \left( \frac{\text{Número total de cuentas de depósito a plazo}}{\text{Número total de clientes con depósitos a plazo}} \right)$$
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas de Inclusión Financiera.
+-   **Institución responsable**: Banco Central del Ecuador (BCE).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: [https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html](https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia.
+- **Valor relevante**: Número total de cuentas de depósito a plazo y número total de clientes con este producto financiero por provincia.
+
+    
+## Metodología de cálculo
+
+1.  Obtener la base de datos del BCE sobre clientes por producto financiero para el año de interés.
+2.  Filtrar los registros para seleccionar únicamente los correspondientes a "depositos_a_plazo".
+3.  Para cada provincia, registrar el valor de `numero_de_cuentas`y `numero_de_clientes`.
+4.  Aplicar la fórmula, dividiendo el número de cuentas para el número de clientes.
+
+```{r calculo-promedio-depositos, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de origen del BCE
+bce_clientes_producto <- read_dta("data/INCFINCLIENTES2024.dta")
+
+# 1. Filtrar por el producto de interés y calcular el promedio
+datos_indicador <- bce_clientes_producto %>%
+  filter(tipo_producto == "depositos_a_plazo") %>%
+  mutate(
+    promedio_cuentas_por_cliente = numero_de_cuentas / numero_de_clientes
+  ) %>%
+  select(provincia, promedio_cuentas_por_cliente)
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos del BCE son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+## Visualización recomendada
+
+- **Mapa coroplético** a nivel provincial para mostrar el promedio de cuentas de depósito a plazo por cliente.
+- **Gráfico de barras horizontales** para comparar entre provincias.
+- **Tabla de datos** que detalle el número total de cuentas, el número de clientes y el promedio calculado.
+
+## Limitaciones
+
+- El indicador depende de la disponibilidad y calidad de los registros administrativos.
+- No incorpora información cualitativa sobre el monto invertido ni la duración de los depósitos.
+- Cambios metodológicos en la fuente pueden afectar la comparabilidad de los datos en el tiempo.
+
+## Usos del indicador
+
+-   Analizar el comportamiento de ahorro e inversión de los clientes del sistema financiero.
+-   Servir como insumo para el diseño de productos de ahorro a plazo y políticas de educación financiera.
+-   Identificar la intensidad de uso de este producto financiero en diferentes territorios.
+
+
+## Referencias
+
+-   Banco Central del Ecuador. (2024). Estadísticas de Inclusión Financiera. https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html
+-   Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia")
+
+var_num <- c(
+  "Cuentas de depósito a plazo" = "cuentas_deposito_plazo",
+  "Clientes con depósito a plazo" = "clientes_deposito_plazo"
+)
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(promedio_cuentas_plazo_por_cliente = cuentas_deposito_plazo / clientes_deposito_plazo)
+}
+
+salida <- c("Promedio de Cuentas de Depósito a Plazo por Cliente" = "promedio_cuentas_plazo_por_cliente")
+
+tipo <- "numero"
+
+```

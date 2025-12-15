@@ -1,0 +1,103 @@
+---
+title: "Puntaje Promedio General de la Evaluación Ser Bachiller"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-ED-007` |
+| Nombre del indicador | **Puntaje Promedio General de la Evaluación Ser Bachiller** |
+| Unidad de medida | Promedio (decimal) |
+| Fuente | Instituto Nacional de Evaluación Educativa (INEVAL) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2020 |
+| Periodicidad | Anual |
+| Tipo de indicador | Promedio |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide el puntaje promedio obtenido por los estudiantes en la evaluación estandarizada “Ser Bachiller”, aplicada por el INEVAL al finalizar el nivel de Bachillerato.
+
+> **Fórmula**:
+> $$\text{Puntaje Promedio} = \frac{\sum_{i=1}^{N} \text{Puntaje del estudiante}_i}{\text{Número total de estudiantes evaluados}}$$
+
+## Fuente de información
+
+-   **Nombre**: Resultados de la evaluación Ser Bachiller.
+-   **Institución responsable**: Instituto Nacional de Evaluación Educativa (INEVAL).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal, Distrito.
+-   **Acceso**: [https://www.evaluacion.gob.ec/](https://www.evaluacion.gob.ec/)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (se basa en resultados de evaluación estandarizada).
+- **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Puntaje general obtenido por los estudiantes en la evaluación aplicada por el INEVAL.
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos con los resultados de la evaluación "Ser Bachiller" para el año de interés.
+2.  Para cada cantón y provincia, filtrar los registros de los estudiantes correspondientes a dicho territorio.
+3.  Calcular el promedio simple de la variable de puntaje general para todos los estudiantes del territorio.
+
+```{r calculo-promedio-ser-bachiller, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de resultados de INEVAL
+ineval_resultados <- read_dta("data/ser_bachiller_2020.dta")
+
+# 1. Calcular el promedio por cantón
+indicador_cantonal <- ineval_resultados %>%
+  group_by(cod_provincia, cod_canton) %>%
+  summarise(
+    puntaje_promedio_sb = mean(puntaje_general, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos de INEVAL, aunque provienen de una evaluación a gran escala, se tratan como un registro para el cálculo de promedios agregados.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético**  a nivel cantonal o provincial para identificar diferencias territoriales en el puntaje promedio.
+-   **Gráfico de barras horizontales** para comparar el desempeño entre provincias o cantones.
+-   **Tabla de datos** con el puntaje promedio y el número de estudiantes evaluados por territorio.
+
+## Limitaciones
+
+-   El indicador se basa en resultados de una evaluación estandarizada que cambió de propósito y estructura a lo largo del tiempo, lo que limita la comparabilidad histórica.
+-   Es un promedio general que no refleja la distribución de puntajes ni las diferencias por área de conocimiento.
+-   Los puntajes pueden estar influenciados por factores externos al sistema educativo, como el contexto socioeconómico.
+
+## Usos del indicador
+
+-   Analizar el rendimiento académico de los bachilleres a nivel territorial.
+-   Servir como insumo para la planificación de políticas de mejoramiento de la calidad educativa.
+-   Identificar áreas con bajo desempeño que puedan requerir intervenciones pedagógicas o de recursos focalizadas.
+
+
+
+## Referencias
+
+-   Instituto Nacional de Evaluación Educativa (INEVAL). (2020). Resultados de Evaluaciones Ser Bachiller. https://www.evaluacion.gob.ec/
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)

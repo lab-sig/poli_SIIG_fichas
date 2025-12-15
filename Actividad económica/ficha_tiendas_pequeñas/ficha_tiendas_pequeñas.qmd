@@ -1,0 +1,194 @@
+---
+title: "Número de comercios de alimentos al por menor por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-AE-005` |
+| Nombre del indicador | **Número de comercios de alimentos al por menor por cada 100.000 habitantes** |
+| Unidad de medida | Tasa por 100.000 habitantes |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2023 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de empresas dedicadas a la venta al por menor de productos alimenticios, bebidas y tabaco, en relación con la población de un territorio. Refleja el acceso de la población a puntos de venta de alimentos en diferentes escalas (desde tiendas pequeñas hasta supermercados y mercados), a partir de los registros administrativos del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de comercios de alimentos al por menor}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **G4711**, **G4721** y **G4781**. Dado que los datos del REEM se encuentran a nivel de 4 dígitos, este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+    - **De la clase G4711 - Venta al por menor en comercios no especializados con predominio de alimentos, bebidas o tabaco:**
+        - **G4711.01**: Venta en tiendas de productos de primera necesidad.
+        - **G4711.02**: Venta en supermercados.
+    - **De la clase G4721 - Venta al por menor de alimentos en comercios especializados:**
+        - **G4721.01**: Venta al por menor de frutas, legumbres y hortalizas.
+        - **G4721.02**: Venta al por menor de lácteos.
+        - **G4721.03**: Venta al por menor de huevos.
+        - **G4721.04**: Venta al por menor de pescado, crustáceos y moluscos.
+        - **G4721.05**: Venta al por menor de productos de panadería, confitería y repostería.
+        - **G4721.06**: Venta al por menor de carne y productos cárnicos.
+        - **G4721.09**: Venta al por menor de otros productos alimenticios.
+    - **De la clase G4781 - Venta al por menor de alimentos, bebidas y tabaco en puestos de venta y mercados:**
+        - **G4781.00**: Venta al por menor de alimentos, bebidas y productos del tabaco en puestos de venta o mercados.
+
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM cuya actividad económica CIIU sea `G4711`, `G4721` o `G4781`.
+2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-comercio-menor, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2023.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2023.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_alimentos_minoristas <- c("G4711", "G4721", "G4781")
+
+empresas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_alimentos_minoristas) %>%
+  count(cod_cant_estab, name = "n_empresas_alimentos")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_empresas_alimentos = replace_na(n_empresas_alimentos, 0),
+    tasa_alimentos_100k = (n_empresas_alimentos / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+## Consultas y sintaxis
+
+A continuación se presenta un ejemplo de consulta a una base de datos PostgreSQL para recuperar los datos del indicador y los polígonos necesarios:
+
+### a. Conexión a la base de datos {.unnumbered}
+
+``` r
+library(DBI)
+library(RPostgres)
+
+con <- dbConnect(
+  Postgres(),
+  dbname = "nombre_bd",
+  host = "host.servidor.com",
+  port = 5432,
+  user = "usuario",
+  password = "contraseña"
+)
+```
+
+> Contacta con el encargado de TI del Sistema para solicitar tu usuario y contraseña para realizar las consultas a la base de datos.
+
+### b. Consulta al esquema `output` (indicadores) {.unnumbered}
+
+``` sql
+SELECT 
+  provincia,
+  anio,
+  valor_indicador AS ratio_experiencia
+FROM output.indicador_ratio_experiencia
+WHERE anio = 2023;
+```
+
+### c. Consulta al esquema `mapas` (polígonos) {.unnumbered}
+
+``` sql
+SELECT 
+  provincia,
+  geom
+FROM mapas.provincias_ecuador;
+```
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de empresas y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   El REEM solo incluye empresas formales, excluyendo la actividad de tiendas y vendedores informales.
+-   La clasificación CIIU agrupa comercios de distinta escala (desde tiendas pequeñas hasta supermercados).
+-   El indicador refleja la cantidad de establecimientos, pero no su tamaño, variedad de oferta ni volumen de ventas.
+
+## Usos del indicador
+
+-   Analizar la distribución y el acceso a puntos de venta de alimentos en el territorio.
+-   Servir como insumo para estudios de seguridad alimentaria y "desiertos alimentarios".
+-   Identificar la concentración de la actividad comercial minorista de alimentos.
+
+## Mapa provincial
+
+### **Figura 1.** Tasa de comercios de alimentos al por menor, 2023 {.unnumbered}
+
+Mapa coroplético del número de comercios de alimentos al por menor por cada 100.000 habitantes a nivel provincial.
+
+**Corte:** Anual 2023.
+
+![](alumbrado_piloto.png)
+
+**Fuente:** REEM, INEC (Gráfico temporal)
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Comercios de alimentos al por menor" = "com_alimentos_menor",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_com_alimentos_menor_100k = com_alimentos_menor / poblacion * 100000)
+}
+
+salida <- c("Número de comercios de alimentos al por menor por cada 100.000 habitantes" =  "tasa_com_alimentos_menor_100k")
+
+tipo <- "tasa"
+```

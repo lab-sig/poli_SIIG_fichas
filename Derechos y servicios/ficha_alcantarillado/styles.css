@@ -1,0 +1,60 @@
+/* Títulos en color institucional */
+h1, h2, h3, h4, h5 {
+  color: #007E87;
+  border-bottom: 2px solid #007E87;
+  padding-bottom: 0.2em;
+  margin-top: 1.5em;
+}
+
+/* Línea inferior solo para títulos, ya incluida arriba */
+h1 {
+  font-size: 2em;
+  margin-bottom: 0.6em;
+}
+h2 {
+  font-size: 1.5em;
+}
+h3 {
+  font-size: 1.25em;
+}
+
+/* Tabla con bordes suaves */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+th, td {
+  border: 1px solid #ccc;
+  padding: 0.5em;
+}
+th {
+  background-color: #E6F2F2;
+}
+
+/* Enlaces */
+a {
+  color: #007E87;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* Cuerpo general */
+body {
+  font-family: "Helvetica Neue", sans-serif;
+  line-height: 1.6;
+}
+
+
+.quarto-title-block .quarto-title-banner {
+  background-image: url(images/logo_white.png);
+  background-color: #007E87;
+  background-size: 300px;
+  background-position: right;
+  background-repeat: no-repeat;
+  padding-left: 10px;
+  background-origin: content-box;
+}

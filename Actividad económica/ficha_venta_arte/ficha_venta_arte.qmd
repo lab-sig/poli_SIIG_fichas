@@ -1,0 +1,186 @@
+---
+title: "Número de empresas de comercio y servicios culturales por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-AE-003` |
+| Nombre del indicador | **Número de empresas de comercio y servicios culturales por cada 100.000 habitantes** |
+| Unidad de medida | Tasa por 100.000 habitantes |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2023 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de empresas dedicadas a la venta y exhibición de bienes y servicios culturales (librerías, galerías de arte, cines, escuelas de arte y bibliotecas) en relación con la población de un territorio, a partir del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de empresas de comercio y servicios culturales}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+-   **Valor relevante**: Empresas cuya actividad económica principal corresponde a alguna de las siguientes clases CIIU a 4 dígitos:
+    -   **G4761**: Venta al por menor de libros, periódicos y artículos de papelería en comercios especializados (incluye librerías).
+    -   **G4773**: Venta al por menor de otros productos nuevos en comercios especializados (incluye galerías de arte comerciales e instrumentos musicales).
+    -   **J5914**: Actividades de exhibición de películas cinematográficas (incluye cines).
+    -   **P8549**: Otros tipos de enseñanza n.c.p. (incluye escuelas de arte).
+    -   **R9101**: Actividades de bibliotecas y archivos.
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM cuya actividad económica CIIU corresponda a uno de los códigos `G4761`, `G4773`, `J5914`, `P8549` o `R9101`.
+2.  Obtener la población total de la provincia/cantón desde las proyecciones poblacionales.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-comercio-cultural, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2023.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2023.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_culturales <- c("G4761", "G4773", "J5914", "P8549", "R9101")
+
+empresas_culturales_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_culturales) %>%
+  count(cod_cant_estab, name = "n_empresas_culturales")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_culturales_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_empresas_culturales = replace_na(n_empresas_culturales, 0),
+    tasa_cultural_100k = (n_empresas_culturales / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+## Consultas y sintaxis
+
+A continuación se presenta un ejemplo de consulta a una base de datos PostgreSQL para recuperar los datos del indicador y los polígonos necesarios:
+
+### a. Conexión a la base de datos {.unnumbered}
+
+``` r
+library(DBI)
+library(RPostgres)
+
+con <- dbConnect(
+  Postgres(),
+  dbname = "nombre_bd",
+  host = "host.servidor.com",
+  port = 5432,
+  user = "usuario",
+  password = "contraseña"
+)
+```
+
+> Contacta con el encargado de TI del Sistema para solicitar tu usuario y contraseña para realizar las consultas a la base de datos.
+
+### b. Consulta al esquema `output` (indicadores) {.unnumbered}
+
+``` sql
+SELECT 
+  provincia,
+  anio,
+  valor_indicador AS ratio_experiencia
+FROM output.indicador_ratio_experiencia
+WHERE anio = 2023;
+```
+
+### c. Consulta al esquema `mapas` (polígonos) {.unnumbered}
+
+``` sql
+SELECT 
+  provincia,
+  geom
+FROM mapas.provincias_ecuador;
+```
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que muestre la contribución de cada categoría CIIU al total del indicador.
+
+## Limitaciones
+
+-   El indicador depende de la disponibilidad y calidad de los registros administrativos.
+-   No incorpora información cualitativa sobre el alcance, tamaño o relevancia cultural de las empresas.
+-   Cambios en la clasificación o metodología de la fuente pueden afectar la comparabilidad en el tiempo.
+
+## Usos del indicador
+
+-   Diagnosticar la infraestructura comercial y de servicios para el sector cultural en un territorio.
+-   Servir como insumo para políticas de fomento a las industrias creativas y culturales.
+-   Identificar áreas con potencial para el desarrollo de corredores culturales o turísticos.
+
+## Mapa provincial
+
+### **Figura 1.** Tasa de empresas de comercio y servicios culturales, 2023 {.unnumbered}
+
+Mapa coroplético del número de empresas de comercio y servicios culturales por cada 100.000 habitantes a nivel provincial.
+
+**Corte:** Anual 2023.
+
+![](alumbrado_piloto.png)
+
+**Fuente:** REEM, INEC (Gráfico temporal)
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Empresas de comercio y servicios culturales" = "empresa_com_serv_cult",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_empresas_com_serv_cult_100k = empresa_com_serv_cult / poblacion * 100000)
+}
+
+salida <- c("Número de empresas de comercio y servicios culturales por cada 100.000 habitantes" =  "tasa_empresas_com_serv_cult_100k")
+
+tipo <- "tasa"
+
+```

@@ -1,0 +1,147 @@
+---
+title: "Proporción de Ventas Totales"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-AE-008` |
+| Nombre del indicador | **Proporción de Ventas Totales** |
+| Unidad de medida | Porcentaje (%) |
+| Fuente | Servicio de Rentas Internas (SRI) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Proporción |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide la proporción de ventas declaradas por los contribuyentes en un territorio específico, en relación con el total nacional, a partir de la información administrativa del Servicio de Rentas Internas (SRI).
+
+> **Fórmula**:
+> $$\text{Proporción de ventas} = \left( \frac{\text{Ventas totales en el territorio}}{\text{Ventas totales nacionales}} \right) \times 100$$
+> *Donde las Ventas Totales son la suma de ventas locales (gravadas y no gravadas), ventas de activos fijos y exportaciones.*
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas Multidimensionales - Formulario 104 de Impuesto al Valor Agregado (IVA).
+-   **Institución responsable**: Servicio de Rentas Internas (SRI).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: [https://www.sri.gob.ec/estadisticas-sri](https://www.sri.gob.ec/estadisticas-sri)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia, Cantón, Año.
+- **Valor relevante**: El valor de Ventas Totales, que se construye sumando las siguientes variables de la base `SRIVENTAS`:
+    -   `ventas_locales_gravadas` (Campo 411)
+    -   `ventas_activos_fijos_gravados` (Campo 412)
+    -   `ventas_locales_0` (Campo 413)
+    -   `ventas_0_activos_fijos` (Campo 414)
+    -   `ventas_0_cred_trib` (Campo 415)
+    -   `ventas_0_af_cred_trib` (Campo 416)
+    -   `exportaciones_bienes` (Campo 417)
+    -   `exportaciones_servicios` (Campo 418)
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos de ventas del SRI para el año de análisis.
+2.  Para cada registro, calcular una nueva variable `ventas_totales_contribuyente` sumando todas las columnas de ventas especificadas.
+3.  Calcular la suma de `ventas_totales_contribuyente` para cada cantón y provincia.
+4.  Calcular la suma de `ventas_totales_contribuyente` para todo el país.
+5.  Aplicar la fórmula de la proporción para cada territorio y multiplicar el resultado por 100.
+
+```{r calculo-proporcion-ventas, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de Ventas del SRI
+sri_ventas <- read_dta("data/SRIVENTAS_2024.dta")
+
+# 1. Calcular las ventas totales por contribuyente sumando las columnas relevantes
+sri_ventas <- sri_ventas %>%
+  mutate(
+    ventas_totales = rowSums(select(., ventas_locales_gravadas, ventas_activos_fijos_gravados,
+                  ventas_locales_0, ventas_0_activos_fijos, ventas_0_cred_trib,
+                  ventas_0_af_cred_trib, exportaciones_bienes, exportaciones_servicios),
+        na.rm = TRUE)
+  )
+
+# 2. Calcular el total nacional (denominador)
+total_ventas_nacional <- sum(sri_ventas$ventas_totales, na.rm = TRUE)
+
+# 3. Calcular los totales por cantón y la proporción
+indicador_cantonal <- sri_ventas %>%
+  group_by(provincia, canton) %>%
+  summarise(
+    total_ventas_canton = sum(ventas_totales, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    proporcion_ventas = (total_ventas_canton / total_ventas_nacional) * 100
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos del SRI son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel cantonal o provincial para mostrar la participación territorial en las ventas totales.
+-   **Gráfico de barras horizontales** con territorios ordenados por proporción de ventas.
+-   **Tabla de datos** con ventas totales territoriales, total nacional y porcentaje calculado.
+
+## Limitaciones
+
+-   El indicador se basa en registros administrativos, que pueden presentar rezagos o inconsistencias en la actualización.
+-   Refleja únicamente la información declarada por los contribuyentes, sin capturar la actividad no registrada.
+-   No diferencia por tamaño o tipo de contribuyente; todas las declaraciones tienen el mismo peso en el cálculo.
+
+## Usos del indicador
+
+-   Analizar la dinámica mensual y anual de la actividad comercial por territorio.
+-   Servir como un indicador de alta frecuencia para monitorear la salud económica regional.
+-   Identificar los principales polos comerciales del país y su contribución a la economía nacional.
+
+
+## Referencias
+
+-   Servicio de Rentas Internas. (2024). Estadísticas Multidimensionales. https://www.sri.gob.ec/estadisticas-sri
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("anio","provincia","canton")
+
+var_num <- c("Ventas locales" = "ventas_locales","Exportaciones" = "exportaciones")
+
+operacion <- function(tabla){
+  tabla |> 
+    mutate(
+      ventas_totales = ventas_locales + exportaciones,
+      proporcion_ventas = ventas_totales/sum(ventas_totales,na.rm=TRUE)) |> 
+    ungroup() 
+}
+
+salida <- c("Proporción Ventas" =  "proporcion_ventas")
+
+tipo <- "porcentaje"
+
+```

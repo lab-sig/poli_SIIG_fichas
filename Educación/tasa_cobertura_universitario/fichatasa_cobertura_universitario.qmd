@@ -1,0 +1,140 @@
+---
+title: "Tasa de cobertura universitaria"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|---------------------------------------------|---------------------------|
+| Código del indicador | `I-ED-012` |
+| Nombre del indicador | **Tasa de cobertura universitaria** |
+| Unidad de medida | Razón (decimal) |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Razón |
+| Tipo de dato | Decimal |
+| Valor por defecto | 9999 |
+
+## Descripción del indicador
+
+Este indicador representa la relación entre el número de estudiantes universitarios de 18 a 24 años que asisten a clases y la población total de 18 a 24 años, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada mes por el Instituto Nacional de Estadística y Censos (INEC).
+
+> Nota: La edad oficial de educación superior se considera de 18 a 24 años.
+
+> **Fórmula**:\
+> $$ \text{Tasa de cobertura universitaria} = \left( \frac{\text{Número de estudiantes universitarios de 18 a 24 años)}}{\text{Población total de 18 a 24 años}} \right) $$
+
+## Fuente de información
+
+-   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: ¿Asiste actualmente a clases?
+-   **Variable categórica**: Provincia, Año.
+-   **Valor relevante**: Respuesta categorizada como “Sí, asiste a clases”.
+
+## Metodología de cálculo
+
+1.  Filtrar los registros válidos de la ENEMDU para la población de 18 a 24 años.\
+2.  Contar el número de personas de 18 a 24 años que asisten a clases y cuyo último nivel aprobado es "Superior Universitario" (`n_estudiantes`).
+3.  Calcular el total de personas de 18 a 24 años (`n_total`).\
+4.  Dividir `n_estudiantes / n_total` para obtener la razón.
+
+```{r calculo_indicador_cobertura_universitaria, eval=FALSE, message=FALSE, warning=FALSE}
+
+# Cargar librerías necesarias
+library(haven)     # Importar .dta o .sav
+library(survey)    # Diseños muestrales
+library(tidyverse)
+
+# Leer la base ENEMDU PERSONAS (formato .dta) - corte mensual
+enemdu <- read_dta("data/enemdu_persona_2024_04.dta")
+
+# Variables: p07 (asiste), p03 (edad), p10a (último nivel aprobado: 9=Superior Universitario)
+enemdu <- enemdu %>%
+  mutate(
+    edad_uni         = if_else(p03 >= 18 & p03 <= 24, 1, 0),
+    estudiante_uni   = if_else(p07 == 1 & p10a == 9 & p03 >= 18 & p03 <= 24, 1, 0)
+  )
+
+# Definir el diseño muestral (estrato, UPM, factor de expansión de PERSONAS)
+dsgn <- svydesign(
+  ids     = ~upm,
+  strata  = ~estrato,
+  weights = ~fexp,
+  data    = enemdu,
+  nest    = TRUE
+)
+
+# Calcular la razón de estudiantes universitarios en el universo de 18 a 24 años
+tasa_cobertura_universitaria <- svymean(~estudiante_uni, subset(dsgn, edad_uni == 1), na.rm = TRUE)
+confint(tasa_cobertura_universitaria)
+```
+
+> La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Serie de tiempo** mensual si se realiza seguimiento.
+
+## Limitaciones
+
+-   El dato es autodeclarado; puede haber sesgos o errores de recuerdo.
+-   El indicador no diferencia entre tipos de formación superior y debe leerse como una cobertura general.
+-   Cambios metodológicos o de cuestionario pueden afectar comparabilidad histórica.
+
+> **Nota sobre comparabilidad histórica:** Según el INEC, se deben tener en cuenta las siguientes consideraciones metodológicas al comparar datos de la ENEMDU a lo largo del tiempo:
+>
+> -   **Año 2018:** Se realizó un recálculo de los factores de expansión para este año con el fin de garantizar la comparabilidad de la serie con la metodología vigente.
+> -   **Año 2020:** No se generó una base de datos anual. Entre abril y agosto, la recolección de datos fue telefónica debido a la pandemia, lo que la hace metodológicamente incompatible con la agregación anual de la muestra.
+> -   **Años 2019, 2021 y 2022:** Las bases de datos anuales para estos años son metodológicamente consistentes y comparables entre sí y con la metodología actual.
+
+## Usos del indicador
+
+-   Monitorear el acceso a la educación superior.
+-   Identificar brechas entre territorios y grupos poblacionales.
+-   Planificar la oferta académica y los apoyos estudiantiles.
+
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <https://www.ecuadorencifras.gob.ec>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","sexo","nivel_instruccion")
+
+var_num <- c("Estudiantes 18-24 en universidad" = "estudiante_uni",
+             "Población 18-24"                 = "pob_18_24")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_cobertura_universitaria = estudiante_uni/pob_18_24)
+}
+
+salida <- c("Tasa de cobertura universitaria" = "tasa_cobertura_universitaria")
+
+tipo <- "razon"
+
+```

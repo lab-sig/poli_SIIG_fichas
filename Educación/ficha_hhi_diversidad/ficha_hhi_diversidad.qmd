@@ -1,0 +1,120 @@
+---
+title: "Índice de diversidad de la oferta de educación superior (HHI)"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-ED-006` |
+| Nombre del indicador | **Índice de diversidad de la oferta de educación superior (HHI)** |
+| Unidad de medida | Índice (adimensional de 0 a 1) |
+| Fuente | Oferta Académica de IES (SENESCYT) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021 |
+| Periodicidad | Anual |
+| Tipo de indicador | Índice |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la diversidad de la oferta académica de educación superior en un territorio. Se construye a partir de la distribución de carreras vigentes entre áreas de conocimiento registradas por la SENESCYT.
+
+> **Fórmula**:
+> $$\text{HHI} = \sum_{i=1}^{N} S_i^2$$
+> Donde **$S_i$** es la proporción de carreras del área de conocimiento *i* sobre el total de carreras del territorio, y **N** es el número total de áreas de conocimiento.
+
+## Fuente de información
+
+-   **Nombre**: Base de datos de oferta académica de las IES.
+-   **Institución responsable**: Secretaría de Educación Superior, Ciencia, Tecnología e Innovación (SENESCYT).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: [https://www.datosabiertos.gob.ec/dataset/base-de-datos-de-oferta-academica-de-ies](https://www.datosabiertos.gob.ec/dataset/base-de-datos-de-oferta-academica-de-ies)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia, Cantón, Área de Conocimiento.
+- **Valor relevante**:
+  - Número de carreras vigentes registradas en cada área de conocimiento.
+  - Total de carreras vigentes en el territorio para el año de referencia.
+
+## Metodología de cálculo
+
+1.  A partir de la base de Oferta Académica de SENESCYT, contar el número total de carreras vigentes por cada área de conocimiento en cada cantón/provincia.
+2.  Calcular el número total de carreras vigentes en ese mismo territorio.
+3.  Para cada área de conocimiento, calcular su proporción (share) dividiendo su número de carreras para el total de carreras del territorio.
+4.  Elevar al cuadrado la proporción de cada área de conocimiento.
+5.  Sumar los valores al cuadrado de todas las áreas para obtener el índice HHI del territorio.
+
+```{r calculo-hhi-diversidad, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de oferta académica
+oferta_academica_ies <- read_csv("data/oferta_academica_ies_2021.csv")
+
+# 1. Calcular el HHI por cantón
+indicador_cantonal <- oferta_academica_ies %>%
+  filter(estado_carrera == "Vigente") %>%
+  # Contar carreras por cantón y área de conocimiento
+  count(cod_canton, area_conocimiento, name = "n_carreras_area") %>%
+  # Calcular el total de carreras por cantón
+  group_by(cod_canton) %>%
+  mutate(total_carreras_canton = sum(n_carreras_area)) %>%
+  ungroup() %>%
+  # Calcular el HHI
+  mutate(
+    share = n_carreras_area / total_carreras_canton,
+    share_sq = share^2
+  ) %>%
+  group_by(cod_canton) %>%
+  summarise(
+    hhi_diversidad = sum(share_sq, na.rm = TRUE)
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos de SENESCYT son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético**  a nivel provincial o cantonal para comparar la diversidad de la oferta académica.
+-   **Gráfico de barras horizontales** con territorios ordenados por valor del índice.
+-   **Gráfico de composición** para mostrar la distribución de carreras por área de conocimiento en un territorio.
+
+## Limitaciones
+
+-   El indicador se basa en registros administrativos, que pueden presentar rezagos o inconsistencias.
+-   Su valor depende de la clasificación de áreas de conocimiento utilizada.
+-   No refleja la capacidad de cupos ni la matrícula de estudiantes.
+
+## Usos del indicador
+
+-   Analizar la especialización productiva o la diversificación de la oferta académica en un territorio.
+-   Servir como insumo para políticas de fomento a la creación de carreras en áreas poco desarrolladas.
+-   Identificar territorios con una oferta académica altamente concentrada y, por tanto, potencialmente vulnerable a cambios en la demanda.
+
+
+
+## Referencias
+
+-   Secretaría de Educación Superior, Ciencia, Tecnología e Innovación. (2021). Base de datos de oferta académica de las IES. https://www.datosabiertos.gob.ec/
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)

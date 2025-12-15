@@ -1,0 +1,127 @@
+---
+title: "Tasa de Cuentas de Ahorro por cada 10.000 habitantes (15+ años)"
+subtitle: "Ficha metodológica"
+author: "Sistema integrado de indicadores Geospaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-FN-005` |
+| Nombre del indicador | **Tasa de Cuentas de Ahorro por cada 10.000 habitantes (15+ años)** |
+| Unidad de medida | Tasa por 10.000 habitantes |
+| Fuente | Banco Central del Ecuador (BCE) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la proporción de cuentas de ahorro existentes en un territorio en relación con la población mayor de 15 años. Refleja el nivel de acceso de la población adulta a productos de ahorro formal y permite identificar diferencias territoriales en la inclusión financiera mediante instrumentos de ahorro, a partir de los registros administrativos del Banco Central del Ecuador (BCE) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**:
+> $$\text{Tasa} = \left( \frac{\text{Número total de cuentas de ahorro}}{\text{Población de 15 años o más}} \right) \times 10.000$$
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas de Inclusión Financiera y Proyecciones Poblacionales.
+-   **Institución responsable**: Banco Central del Ecuador (BCE) e Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: [https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html](https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html) y [https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/](https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia.
+- **Valor relevante**: Número total de cuentas de ahorro por provincia y población total provincial según proyecciones del INEC.
+    
+## Metodología de cálculo
+
+1.  Obtener la base de datos del BCE sobre cuentas para el año de interés.
+2.  Filtrar los registros para seleccionar únicamente aquellos donde `tipo_cuenta` sea "Ahorro".
+3.  Para cada provincia, registrar el número total de cuentas.
+4.  Obtener el dato de la población total para cada provincia del INEC.
+5.  Aplicar la fórmula de la tasa, dividiendo el numerador para el denominador y multiplicando por 1.000.
+
+```{r calculo-tasa-ahorro, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+bce_cuentas_ahorro <- read_dta("data/INCFINCUENTASAHORRO2024.dta")
+poblacion_provincial <- read_csv("data/proyecciones_poblacionales_2024.csv")
+
+# 1. Obtener el número de cuentas de ahorro por provincia
+cuentas_por_provincia <- bce_cuentas_ahorro %>%
+  filter(tipo_cuenta == "Ahorro") %>%
+  select(provincia, n_cuentas_ahorro = numero_de_cuentas_mayores_a_15_anos)
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- cuentas_por_provincia %>%
+  left_join(poblacion_provincial, by = "provincia") %>%
+  mutate(
+    tasa_ahorro_por_mil_hab = (n_cuentas_ahorro / poblacion_total) * 10000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos del BCE son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+## Visualización recomendada
+
+- **Mapa coroplético** a nivel provincial para mostrar la distribución territorial de la tasa de cuentas de ahorro.
+- **Gráfico de barras horizontales** para comparar entre provincias.
+- **Tabla de datos** con el número de cuentas de ahorro, la población de 15 años o más y la tasa calculada por provincia.
+
+
+## Limitaciones
+
+- El indicador depende de la disponibilidad y calidad de los registros administrativos.
+- No incorpora información cualitativa sobre el uso o características de los productos financieros.
+- Cambios metodológicos en la fuente pueden afectar la comparabilidad de los datos en el tiempo.
+
+## Usos del indicador
+
+-   Analizar la profundidad del mercado de ahorro formal a nivel territorial.
+-   Servir como insumo para políticas de inclusión financiera y fomento de la cultura del ahorro.
+-   Identificar provincias con baja penetración de cuentas de ahorro, lo que podría indicar barreras de acceso o menor capacidad de ahorro de la población.
+
+
+## Referencias
+
+-   Banco Central del Ecuador. (2024). Estadísticas de Inclusión Financiera. https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html
+-   Instituto Nacional de Estadística y Censos. (2024). Proyecciones Poblacionales. https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/
+-   Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia")
+
+var_num <- c("Cuentas de ahorro por 10.000 (15+)" = "tasa_cuentas_ahorro_10k_adultos")
+
+operacion <- function(tabla){
+  tabla
+}
+
+salida <- c("Tasa de Cuentas de Ahorro por cada 10.000 habitantes (15+ años)" = "Cuentas de ahorro por 10.000 (15+)")
+
+tipo <- "numero"
+
+```

@@ -1,0 +1,130 @@
+---
+title: "Número de restaurantes por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-AE-001` |
+| Nombre del indicador | **Número de restaurantes por cada 100.000 habitantes** |
+| Unidad de medida | Tasa por 100.000 habitantes |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2023 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de establecimientos de servicio de comidas (restaurantes, cafeterías y servicios móviles de alimentos) en relación con la población de un territorio, a partir de la información del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de restaurantes}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+-   **Valor relevante**: Empresas cuya actividad económica principal corresponde a la clase CIIU I5610: "Actividades de restaurantes y de servicio móvil de comidas". Dado que los datos del REEM se encuentran a este nivel de agregación, este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+    -   **I5610.01**: Actividades de restaurantes, cevicherías, picanterías, cafeterías, restaurantes de comida rápida, pizzerías, heladerías, etc. (incluida la comida para llevar).
+    -   **I5610.02**: Actividades de servicio móvil de comidas preparadas para su consumo inmediato (carritos de comida, food trucks).
+    -   **I5610.03**: Actividades de concesionarios de alimentos en instalaciones deportivas y análogas.
+    -   **I5610.04**: Preparación de alimentos por encargo para contratistas (servicios de catering para eventos).
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM clasificadas en `I5610` por provincia y cantón.
+2.  Obtener la población total correspondiente del INEC.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-restaurantes, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2023.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2023.csv")
+
+# 1. Contar el número de restaurantes por cantón a partir del REEM
+restaurantes_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 == "I5610") %>%
+  count(cod_cant_estab, name = "n_restaurantes")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(restaurantes_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_restaurantes = replace_na(n_restaurantes, 0),
+    tasa_restaurantes_100k = (n_restaurantes / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenados por valor.
+-   **Tabla de datos** con el número de restaurantes y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   El indicador depende de la disponibilidad y calidad de los registros administrativos.
+-   No incorpora información sobre la magnitud, capacidad o características de los establecimientos.
+-   Cambios en la clasificación o metodología de la fuente pueden afectar la comparabilidad en el tiempo.
+
+## Usos del indicador
+
+-   Analizar la dinámica y la concentración del sector gastronómico en el territorio.
+-   Servir como un proxy de la actividad comercial y de servicios en un cantón o provincia.
+-   Insumo para estudios de mercado, planificación urbana y desarrollo de políticas de fomento al turismo.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c("Establecimientos de restaurantes" = "restaurante",
+"Población total" = "poblacion")
+
+operacion <- function(tabla){
+tabla |>
+mutate(tasa_restaurantes_100k = restaurante / poblacion * 100000)
+}
+
+salida <- c("Número de restaurantes por cada 100.000 habitantes" =  "tasa_restaurantes_100k")
+
+tipo <- "tasa"
+
+
+```

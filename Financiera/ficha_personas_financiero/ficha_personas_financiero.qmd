@@ -1,0 +1,122 @@
+---
+title: "Número de personas mayores a 15 años con algún producto financiero"
+subtitle: "Ficha metodológica"
+author: "Sistema integrado de indicadores Geospaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-FN-003` |
+| Nombre del indicador | **Número de personas mayores a 15 años con algún producto financiero** |
+| Unidad de medida | Personas |
+| Fuente | Banco Central del Ecuador (BCE) |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2018 |
+| Periodicidad | Anual |
+| Tipo de indicador | Conteo |
+| Tipo de dato | Entero |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide el número de personas de 15 años o más que poseen al menos un producto financiero en instituciones reguladas. Considera productos como cuentas de ahorro o corrientes, depósitos a plazo, créditos y tarjetas de débito o crédito. Refleja el grado de inclusión financiera de la población adulta en cada provincia a partir de los registros administrativos del Banco Central del Ecuador (BCE).
+
+> **Fórmula**:  
+>  
+> $$\text{Número de personas con producto financiero} = \text{Conteo directo de individuos registrados en la fuente}$$  
+>  
+> *Nota: El valor corresponde a una observación directa del registro administrativo del BCE.*  
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas de Inclusión Financiera.
+-   **Institución responsable**: Banco Central del Ecuador (BCE).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: [https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html](https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia.
+- **Valor relevante**: El valor se obtiene directamente de la variable `numero_de_clientes` de la base de datos `INCFINCLIENTES`.
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos del BCE sobre clientes del sistema financiero para el año de interés.
+2.  Para cada provincia, registrar el valor directamente de la columna `numero_de_clientes`.
+
+```{r observacion-clientes-financieros, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de origen del BCE
+bce_clientes <- read_dta("data/INCFINCLIENTES2018.dta")
+
+# 1. Seleccionar las variables de interés
+# El valor es una observación directa desde la fuente.
+datos_indicador <- bce_clientes %>%
+  select(
+    provincia, 
+    valor_indicador = numero_de_clientes
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial de la extracción del dato. El valor del indicador es una observación directa del registro del BCE.
+
+
+## Visualización recomendada
+
+- **Mapa coroplético** a nivel provincial para mostrar la distribución territorial del número de personas con productos financieros.
+- **Gráfico de barras horizontales** para comparar provincias según el número de personas.
+- **Tabla de datos** que detalle el número absoluto de personas por provincia.
+
+## Limitaciones
+
+- El indicador refleja únicamente el número de personas con al menos un producto financiero, sin considerar la diversidad o el uso de dichos productos.
+- Depende de la calidad y consistencia de los registros administrativos de las instituciones financieras.
+- La disponibilidad histórica de la información puede estar restringida a ciertos años.
+
+## Usos del indicador
+
+-   Medir el alcance o la penetración absoluta del sistema financiero formal en la población adulta.
+-   Servir como insumo para políticas de bancarización y de inclusión financiera.
+-   Identificar las provincias con el mayor y menor número de adultos integrados al sistema financiero.
+
+
+## Referencias
+
+-   Banco Central del Ecuador. (2018). Estadísticas de Inclusión Financiera. https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html
+-   Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","anio")
+
+var_num <- c(
+  "Personas mayores a 15 años con producto financiero" = "personas_pf_15mas"
+)
+
+operacion <- function(tabla){
+  tabla
+}
+
+salida <- c("Número de personas mayores a 15 años con algún producto financiero" = "Personas mayores a 15 años con producto financiero")
+
+tipo <- "numero"
+
+```

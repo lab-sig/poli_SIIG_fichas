@@ -1,0 +1,135 @@
+---
+title: "Porcentaje de viviendas con alumbrado público"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento              | Descripción |
+|-----------------------|-------------|
+| Código del indicador  | `I-DS-008` |
+| Nombre del indicador  | **Porcentaje de viviendas con alumbrado público** |
+| Unidad de medida      | Porcentaje (%) |
+| Fuente                | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (diciembre) |
+| Nivel geográfico      | Provincial, Cantonal |
+| Año de referencia     | 2024 |
+| Periodicidad          | Anual |
+| Tipo de indicador     | Proporción |
+| Tipo de dato          | Decimal |
+| Valor por defecto     | 0 |
+
+## Descripción del indicador
+
+Este indicador representa el porcentaje de viviendas que declaran contar con alumbrado público, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada diciembre por el Instituto Nacional de Estadística y Censos (INEC).
+
+> **Fórmula**:  
+> $$ \text{Porcentaje} = \left( \frac{\text{Total de viviendas que disfrutan de alumbrado público}}{\text{Total de viviendas encuestadas}} \right) \times 100 $$
+
+## Fuente de información
+
+- **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
+- **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+- **Cobertura**: Nacional.
+- **Desagregación**: Provincial.
+- **Acceso**: [https://www.ecuadorencifras.gob.ec](https://www.ecuadorencifras.gob.ec)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: ¿Con qué tipo de alumbrado cuenta principalmente este hogar?
+- **Variable categórica**: Provincia, Cantón, Año.
+- **Valor relevante**: Respuesta categorizada como “alumbrado público”.
+
+## Metodología de cálculo
+
+1. Filtrar los registros válidos de la ENEMDU donde se reporta la variable de alumbrado.
+2. Contar el número de viviendas con alumbrado público (`n_alumbrado`).
+3. Calcular el total de viviendas en la muestra (`n_total`).
+4. Aplicar la fórmula proporcional multiplicada por 100.
+
+```{r calculo_indicador_alumbrado, eval=FALSE, message=FALSE, warning=FALSE}
+
+# Cargar librerías necesarias
+library(haven)       # Para importar archivos .dta o .sav
+library(survey)      # Para análisis con diseños muestrales
+library(tidyverse)
+
+# Leer la base de ENEMDU (formato .dta)
+enemdu <- read_dta("data/enemdu_2024.dta")
+
+# Variable de alumbrado: 'vi12'
+# Crear variable binaria: 1 si tiene alumbrado público, 0 si no
+enemdu <- enemdu %>%
+  mutate(alumbrado_publico = if_else(vi12 == 1, 1, 0))
+
+# Definir el diseño muestral (hipotético: estrato, conglomerado, factor expansión real 'fexp')
+dsgn <- svydesign(
+  ids = ~upm,
+  strata = ~estrato,
+  weights = ~fexp,
+  data = enemdu,
+  nest = TRUE
+)
+
+# Calcular la proporción de viviendas con alumbrado público
+indicador_alumbrado <- svymean(~alumbrado_publico, design = dsgn, na.rm = TRUE)
+confint(indicador_alumbrado)
+```
+
+> La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
+
+
+## Visualización recomendada
+
+- **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+- **Gráfico de barras horizontales** con provincias ordenadas por cobertura.
+- **Serie de tiempo** si se realiza seguimiento anual.
+
+## Limitaciones
+
+- El dato es autodeclarado, y puede tener sesgos por percepción o interpretación de los encuestados.
+- Algunas zonas rurales podrían estar subrepresentadas en la muestra de la ENEMDU.
+- La periodicidad anual puede no capturar mejoras puntuales a lo largo del año.
+
+> **Nota sobre comparabilidad histórica:** Según el INEC, se deben tener en cuenta las siguientes consideraciones metodológicas al comparar datos de la ENEMDU a lo largo del tiempo:
+>
+> -   **Año 2018:** Se realizó un recálculo de los factores de expansión para este año con el fin de garantizar la comparabilidad de la serie con la metodología vigente.
+> -   **Año 2020:** No se generó una base de datos anual. Entre abril y agosto, la recolección de datos fue telefónica debido a la pandemia, lo que la hace metodológicamente incompatible con la agregación anual de la muestra.
+> -   **Años 2019, 2021 y 2022:** Las bases de datos anuales para estos años son metodológicamente consistentes y comparables entre sí y con la metodología actual.
+
+## Usos del indicador
+
+- Monitoreo de cobertura de servicios públicos esenciales.
+- Insumo para estrategias de planificación territorial y desarrollo urbano.
+- Evaluación de brechas en acceso a servicios entre provincias.
+
+
+## Referencias
+
+- Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. [https://www.ecuadorencifras.gob.ec](https://www.ecuadorencifras.gob.ec)
+- Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r}
+var_group <- c("provincia")
+
+var_num <- c("Porcentaje de hogares que tienen acceso a alumbrado público" = "alumbrado_publico",
+             "Total hogares" = "hogares")
+
+operacion <- function(tabla){
+  tabla |> 
+    mutate(alumbrado_publico = alumbrado_publico/hogares) |> 
+    ungroup() 
+}
+
+salida <- c("Porcentaje de hogares que tienen acceso a alumbrado público" = "alumbrado_publico")
+
+tipo <- "porcentaje"
+```

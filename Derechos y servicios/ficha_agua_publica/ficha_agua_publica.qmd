@@ -1,0 +1,135 @@
+---
+title: "Porcentaje de personas con acceso a agua por red pública"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|---------------------------------------------|---------------------------|
+| Código del indicador | `I-DS-001` |
+| Nombre del indicador | **Porcentaje de personas con acceso a agua por red pública** |
+| Unidad de medida | Porcentaje (%) |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (diciembre) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Proporción |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide el porcentaje de personas que residen en viviendas que cuentan con servicio de agua proveniente de la red pública, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada diciembre por el Instituto Nacional de Estadística y Censos (INEC).
+
+> **Fórmula**:\
+> $$\text{Porcentaje} = \left( \frac{\text{Total de personas en viviendas con acceso a agua por red pública}}{\text{Población total}} \right) \times 100$$
+
+## Fuente de información
+
+-   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: ¿De dónde obtiene el agua principalmente este hogar?
+-   **Variable categórica**: Provincia, Cantón, Año.
+-   **Valor relevante**: Respuesta categorizada como “red pública”.
+
+## Metodología de cálculo
+
+1.  Filtrar los registros válidos de la ENEMDU donde se reporta la variable de acceso a agua.
+2.  Contar el número de personas en viviendas con acceso a agua por red pública (n_con_servicio).
+3.  Calcular el total de personas en la muestra (n_total).
+4.  Aplicar la fórmula proporcional multiplicada por 100.
+
+```{r calculo_indicador_agua, eval=FALSE, message=FALSE, warning=FALSE}
+
+# Cargar librerías necesarias
+library(haven)       # Para importar archivos .dta o .sav
+library(survey)      # Para análisis con diseños muestrales
+library(tidyverse)
+
+# Leer la base de ENEMDU (formato .dta)
+enemdu <- read_dta("data/enemdu_2024.dta")
+
+# Variable de agua por red pública: 'vi10'
+# Crear variable binaria: 1 si la vivienda tiene acceso, 0 si no
+enemdu <- enemdu %>%
+  mutate(agua_red_publica = if_else(vi10 == 1, 1, 0))
+
+# Definir el diseño muestral (el indicador se mide a nivel de personas)
+dsgn <- svydesign(
+  ids = ~upm,
+  strata = ~estrato,
+  weights = ~fexp,
+  data = enemdu,
+  nest = TRUE
+)
+
+# Calcular la proporción de personas en viviendas con agua por red pública
+indicador_agua <- svymean(~agua_red_publica, design = dsgn, na.rm = TRUE)
+confint(indicador_agua)
+```
+
+> La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Serie de tiempo** mensual si se realiza seguimiento.
+
+## Limitaciones
+
+-   El indicador mide el acceso a la red, pero no la calidad, continuidad o potabilidad del agua.
+-   El dato es autodeclarado por un informante del hogar.
+-   Cambios metodológicos o de cuestionario pueden afectar comparabilidad histórica.
+
+> **Nota sobre comparabilidad histórica:** Según el INEC, se deben tener en cuenta las siguientes consideraciones metodológicas al comparar datos de la ENEMDU a lo largo del tiempo:
+>
+> -   **Año 2018:** Se realizó un recálculo de los factores de expansión para este año con el fin de garantizar la comparabilidad de la serie con la metodología vigente.
+> -   **Año 2020:** No se generó una base de datos anual. Entre abril y agosto, la recolección de datos fue telefónica debido a la pandemia, lo que la hace metodológicamente incompatible con la agregación anual de la muestra.
+> -   **Años 2019, 2021 y 2022:** Las bases de datos anuales para estos años son metodológicamente consistentes y comparables entre sí y con la metodología actual.
+
+## Usos del indicador
+
+-   Monitorear la cobertura de un servicio básico fundamental para la salud y el bienestar.
+-   Identificar brechas territoriales en la infraestructura de saneamiento.
+-   Servir de insumo para la planificación de proyectos de agua potable y alcantarillado.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <https://www.ecuadorencifras.gob.ec>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r}
+var_group <- c("provincia")
+
+var_num <- c("Porcentaje de hogares que tienen acceso a agua pública" = "agua_publica",
+             "Total hogares" = "hogares")
+
+operacion <- function(tabla){
+  tabla |> 
+    mutate(agua_publica = agua_publica/hogares) |> 
+    ungroup() 
+}
+
+salida <- c("Porcentaje de hogares que tienen acceso a agua pública" = "agua_publica")
+
+tipo <- "porcentaje"
+```

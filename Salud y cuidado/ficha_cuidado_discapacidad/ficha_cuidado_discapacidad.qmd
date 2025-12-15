@@ -1,0 +1,127 @@
+---
+title: "Número de centros de atención para personas con discapacidad por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-SC-004` |
+| Nombre del indicador | **Número de centros de atención para personas con discapacidad por cada 100.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Sistema Integrado del MIES (SIMIES) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal, Distrito |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de la oferta de servicios públicos de atención y cuidado para personas con discapacidad, gestionados y regulados por el Ministerio de Inclusión Económica y Social (MIES), en relación con la población total de un territorio.
+
+> **Fórmula**: 
+> $$\text{Tasa} = \left( \frac{\text{Número de centros de atención para personas con discapacidad}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Sistema Integrado del MIES (SIMIES) y Proyecciones Poblacionales.
+-   **Institución responsable**: Ministerio de Inclusión Económica y Social (MIES) e Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal, Distrito.
+-   **Acceso**: [https://info.inclusion.gob.ec/](https://info.inclusion.gob.ec/)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia, Cantón, Distrito.
+- **Valor relevante**: Unidades de atención del SIMIES cuyo tipo de servicio corresponde a "Personas con discapacidad" y se encuentran en estado activo.
+
+## Metodología de cálculo
+
+1.  Filtrar la base de datos del SIMIES para seleccionar únicamente las unidades de atención para "Personas con discapacidad" que se encuentren activas.
+2.  Contar el número de estos centros para cada provincia, cantón o distrito.
+3.  Obtener el dato de población total para la misma geografía y año, a partir de las proyecciones del INEC.
+4.  Aplicar la fórmula para calcular la tasa por cada 100.000 habitantes.
+
+```{r calculo_centros_pcd_100k, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+simies_data <- read_excel("data/simies_unidades_atencion_2024.xlsx")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2024.csv")
+
+# 1. Contar el número de centros de atención a personas con discapacidad activos por cantón
+centros_discapacidad_por_canton <- simies_data %>%
+  filter(tipo_servicio == "Personas con discapacidad", estado == "Activo") %>%
+  count(cod_canton, name = "n_centros_pcd")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(centros_discapacidad_por_canton, by = c("dpa_canton" = "cod_canton")) %>%
+  mutate(
+    n_centros_pcd = replace_na(n_centros_pcd, 0),
+    tasa_discapacidad_100k = (n_centros_pcd / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El SIMIES es un registro administrativo y no requiere de un diseño muestral complejo.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de unidades y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   El indicador depende de registros administrativos, lo que puede generar rezagos o subregistros.
+-   La clasificación utilizada puede agrupar actividades o entidades diversas en una misma categoría.
+-   Se mide únicamente la cantidad de unidades registradas, sin considerar su capacidad, tamaño o calidad.
+
+## Usos del indicador
+
+-   Diagnosticar la oferta y cobertura de los servicios públicos para personas con discapacidad.
+-   Servir como insumo para la planificación y expansión de la red de servicios de inclusión social.
+-   Identificar áreas geográficas con déficits en la cobertura para focalizar la inversión y la política pública.
+
+
+## Referencias
+
+-   Ministerio de Inclusión Económica y Social (MIES). (2024). Sistema Integrado del MIES (SIMIES). https://info.inclusion.gob.ec/
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c( "canton")
+
+var_num <- c("Centros de atención para personas con discapacidad" = "centro_mies_discapacidad")
+
+operacion <- function(tabla){
+  tabla |> 
+    mutate(centro_mies_discapacidad = centro_mies_discapacidad
+           # /poblacion*100000
+           ) 
+}
+
+salida <- c("Centros de atención para personas con discapacidad" = "centro_mies_discapacidad")
+
+tipo <- "numero"
+
+```

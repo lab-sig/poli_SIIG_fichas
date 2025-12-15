@@ -1,0 +1,186 @@
+---
+title: "Número de asociaciones empresariales y sindicales por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-DS-005` |
+| Nombre del indicador | **Número de asociaciones empresariales y sindicales por cada 100.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de organizaciones dedicadas a la representación de intereses empresariales, patronales y de empleados (cámaras de comercio, gremios, sindicatos), en relación con la población de un territorio, según el Registro Estadístico de Empresas (REEM).
+
+> **Fórmula**: 
+> $$\text{Tasa} = \left( \frac{\text{Número de asociaciones empresariales y sindicales}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Empresas y organizaciones cuya actividad económica principal corresponde a las clases CIIU **S9411** y **S9420**. Dado que los datos del REEM se encuentran a este nivel de agregación (4 dígitos), este indicador incluye a todas las entidades clasificadas en las siguientes sub-categorías:
+    - **De la clase S9411 - Actividades de organizaciones empresariales y de empleadores:**
+        - **S9411.00**: Actividades de cámaras de comercio, gremios, federaciones empresariales y patronales, y organizaciones similares.
+    - **De la clase S9420 - Actividades de sindicatos:**
+        - **S9420.00**: Actividades para la defensa de los intereses de los sindicatos y de sus afiliados.
+
+## Metodología de cálculo
+
+1.  Contar el número total de entidades del REEM cuya actividad económica CIIU sea `S9411` o `S9420`.
+2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
+3.  Dividir el número de entidades para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo_tasa_emp_sind, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2021.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_asociaciones <- c("S9411", "S9420")
+
+empresas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_asociaciones) %>%
+  count(cod_cant_estab, name = "n_asoc_emp_sind")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_asoc_emp_sind = replace_na(n_asoc_emp_sind, 0),
+    tasa_emp_sind_100k = (n_asoc_emp_sind / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+## Consultas y sintaxis
+
+A continuación se presenta un ejemplo de consulta a una base de datos PostgreSQL para recuperar los datos del indicador y los polígonos necesarios:
+
+### a. Conexión a la base de datos {.unnumbered}
+
+``` r
+library(DBI)
+library(RPostgres)
+
+con <- dbConnect(
+  Postgres(),
+  dbname = "nombre_bd",
+  host = "host.servidor.com",
+  port = 5432,
+  user = "usuario",
+  password = "contraseña"
+)
+```
+
+> Contacta con el encargado de TI del Sistema para solicitar tu usuario y contraseña para realizar las consultas a la base de datos.
+
+### b. Consulta al esquema `output` (indicadores) {.unnumbered}
+
+``` sql
+SELECT 
+  provincia,
+  anio,
+  valor_indicador AS ratio_experiencia
+FROM output.indicador_ratio_experiencia
+WHERE anio = 2023;
+```
+
+### c. Consulta al esquema `mapas` (polígonos) {.unnumbered}
+
+``` sql
+SELECT 
+  provincia,
+  geom
+FROM mapas.provincias_ecuador;
+```
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de organizaciones y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   El REEM solo incluye organizaciones formalmente registradas con un RUC, excluyendo grupos informales.
+-   El indicador mide el número de organizaciones, no su número de miembros, presupuesto o nivel de influencia.
+-   La clasificación agrupa entidades de muy diversa escala, desde pequeñas asociaciones locales hasta grandes cámaras de comercio nacionales.
+
+## Usos del indicador
+
+-   Analizar la densidad del tejido asociativo empresarial y sindical en el país.
+-   Servir como un proxy de la organización y representación de los actores económicos y laborales en un territorio.
+-   Identificar la presencia de interlocutores clave para el diálogo social y la formulación de políticas productivas y laborales.
+
+## Mapa provincial
+
+### **Figura 1.** Tasa de asociaciones empresariales y sindicales, 2021 {.unnumbered}
+
+Mapa coroplético del número de asociaciones empresariales y sindicales por cada 100.000 habitantes a nivel provincial.
+
+**Corte:** Anual 2021
+
+![](alumbrado_piloto.png)
+
+**Fuente:** REEM, INEC (Gráfico temporal)
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2021). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+"Asociaciones empresariales y sindicales" = "asoc_emp_sind",
+"Población total" = "poblacion")
+
+operacion <- function(tabla){
+tabla |>
+mutate(tasa_asoc_emp_sind_100k = asoc_emp_sind / poblacion * 100000)
+}
+
+salida <- c("Número de asociaciones empresariales y sindicales por cada 100.000 habitantes" =  "tasa_asoc_emp_sind_100k")
+
+tipo <- "tasa"
+
+```

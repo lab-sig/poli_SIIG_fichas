@@ -1,0 +1,157 @@
+---
+title: "Número de comercios de alimentos al por mayor por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-AE-004` |
+| Nombre del indicador | **Número de comercios de alimentos al por mayor por cada 100.000 habitantes** |
+| Unidad de medida | Tasa por 100.000 habitantes |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2023 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de empresas dedicadas a la venta al por mayor de productos alimenticios, bebidas y tabaco, en relación con la población de un territorio. Refleja la importancia del canal mayorista en la distribución de alimentos y permite identificar diferencias territoriales en la estructura comercial, a partir de los registros administrativos del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de comercios de alimentos al por mayor}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **G4610** y **G4630**. Dado que los datos del REEM se encuentran a este nivel de agregación, este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+    - **De la clase G4610 - Venta al por mayor a cambio de una retribución o por contrata:**
+        - **G4610.01**: Intermediarios del comercio de materias primas agrarias, animales vivos, materias primas textiles y productos semielaborados.
+        - **G4610.02**: Intermediarios del comercio de combustibles, minerales, metales, y productos químicos industriales.
+        - **G4610.03**: Intermediarios del comercio de la madera y materiales de construcción.
+        - **G4610.04**: Intermediarios del comercio de maquinaria, equipo industrial, embarcaciones y aeronaves.
+        - **G4610.05**: Intermediarios del comercio de muebles, artículos para el hogar y ferretería.
+        - **G4610.06**: Intermediarios del comercio de textiles, prendas de vestir, calzado y artículos de cuero.
+        - **G4610.07**: Intermediarios del comercio de productos alimenticios, bebidas y tabaco.
+        - **G4610.08**: Actividades de casas de subastas al por mayor.
+        - **G4610.09**: Intermediarios del comercio de productos diversos.
+    - **De la clase G4630 - Venta al por mayor de alimentos, bebidas y tabaco:**
+        - **G4630.11**: Venta al por mayor de banano y plátano.
+        - **G4630.12**: Venta al por mayor de frutas, legumbres y hortalizas.
+        - **G4630.13**: Venta al por mayor de papa y tubérculos.
+        - **G4630.14**: Venta al por mayor de café, cacao, te y especias.
+        - **G4630.21**: Venta al por mayor de productos lácteos, incluido helados, bolos, etcétera.
+        - **G4630.22**: Venta al por mayor de huevos y productos a base de huevos.
+        - **G4630.23**: Venta al por mayor de aceites y grasas comestibles de origen animal o vegetal.
+        - **G4630.31**: Venta al por mayor de carne y productos cárnicos (incluidas las aves de corral).
+        - **G4630.32**: Venta al por mayor de camarón y langostinos.
+        - **G4630.33**: Venta al por mayor de pescado, crustáceos, moluscos y productos de la pesca.
+        - **G4630.91**: Venta al por mayor de arroz.
+        - **G4630.92**: Venta al por mayor de azúcar, chocolate y productos de confitería.
+        - **G4630.93**: Venta al por mayor de productos de panadería y repostería.
+        - **G4630.94**: Venta al por mayor de bebidas no alcohólicas (jugos, gaseosas, agua mineral, etcétera).
+        - **G4630.95**: Venta al por mayor de bebidas alcohólicas.
+        - **G4630.96**: Venta al por mayor de productos de tabaco.
+        - **G4630.97**: Venta al por mayor de alimento para mascotas.
+        - **G4630.99**: Venta al por mayor de otros productos comestibles (enlatados y conservas).
+
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM cuya actividad económica CIIU es `G4610` o `G4630`.
+2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-comercio-mayorista, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2023.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2023.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_alimentos_mayoristas <- c("G4610", "G4630")
+
+empresas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_alimentos_mayoristas) %>%
+  count(cod_cant_estab, name = "n_empresas_alimentos")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_empresas_alimentos = replace_na(n_empresas_alimentos, 0),
+    tasa_alimentos_100k = (n_empresas_alimentos / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de empresas y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   El indicador depende de la disponibilidad y calidad de los registros administrativos.
+-   No incorpora información cualitativa sobre el alcance, tamaño o relevancia operativa de las empresas.
+-   Cambios en la clasificación o metodología de la fuente pueden afectar la comparabilidad en el tiempo.
+
+## Usos del indicador
+
+-   Analizar la estructura del canal de distribución de alimentos en el territorio.
+-   Servir como insumo para estudios de logística, cadenas de suministro y seguridad alimentaria.
+-   Identificar la concentración de la actividad comercial mayorista en general.
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Comercios de alimentos al por mayor" = "com_alimentos_mayor",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_com_alimentos_mayor_100k = com_alimentos_mayor / poblacion * 100000)
+}
+
+salida <- c("Número de comercios de alimentos al por mayor por cada 100.000 habitantes" =  "tasa_com_alimentos_mayor_100k")
+
+tipo <- "tasa"
+
+```

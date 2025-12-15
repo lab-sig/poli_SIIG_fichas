@@ -1,0 +1,131 @@
+---
+title: "Número de Instituciones de Educación Superior (IES) por cada 10.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-ED-003` |
+| Nombre del indicador | **Número de Instituciones de Educación Superior (IES) por cada 10.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Oferta Académica de IES (SENESCYT) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la disponibilidad territorial de instituciones de educación superior (universidades, escuelas politécnicas e institutos), en relación con la población de 18 a 24 años. Se construye a partir del registro de Oferta Académica de la SENESCYT y las proyecciones poblacionales del INEC.
+
+> **Fórmula**:
+> $$\text{Tasa} = \left( \frac{\text{Número total de Instituciones de Educación Superior}}{\text{Población total de 18 a 24 años}} \right) \times 10.000$$
+
+## Fuente de información
+
+-   **Nombre**: Base de datos de oferta académica de las IES y Proyecciones Poblacionales.
+-   **Institución responsable**: Secretaría de Educación Superior, Ciencia, Tecnología e Innovación (SENESCYT) e Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: [https://www.datosabiertos.gob.ec/dataset/base-de-datos-de-oferta-academica-de-ies](https://www.datosabiertos.gob.ec/dataset/base-de-datos-de-oferta-academica-de-ies) y [https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/](https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Número de Instituciones de Educación Superior registradas en la SENESCYT y población de 18 a 24 años, según las proyecciones oficiales del INEC.
+
+## Metodología de cálculo
+
+1.  Filtrar la base de datos de Oferta Académica de IES para el año de interés.
+2.  Para cada cantón y provincia, realizar un conteo único de las instituciones (`código_institucion`) para obtener el número de IES presentes en ese territorio.
+3.  Obtener el dato de población total de 18 a 24 años para cada cantón y provincia desde la fuente oficial de proyecciones poblacionales.
+4.  Aplicar la fórmula de la tasa y multiplicar el resultado por 10.000.
+
+```{r calculo-disponibilidad-ies, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+oferta_academica_ies <- read_csv("data/oferta_academica_ies_2021.csv")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+
+# 1. Contar el número de IES únicas por cantón
+ies_por_canton <- oferta_academica_ies %>%
+  group_by(cod_canton) %>%
+  summarise(
+    n_ies_total = n_distinct(codigo_ies)
+  )
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(ies_por_canton, by = "cod_canton") %>%
+  mutate(
+    n_ies_total = replace_na(n_ies_total, 0),
+    tasa_ies_10k = (n_ies_total / poblacion_18_a_24) * 10000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos de SENESCYT son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético**  a nivel cantonal para mostrar la concentración de instituciones.
+-   **Gráfico de barras horizontales** para comparar provincias o cantones.
+-   **Tabla de datos** con el número de instituciones, población y la tasa calculada.
+
+## Limitaciones
+
+-   Se basa en registros administrativos que pueden presentar rezagos o inconsistencias.
+-   Mide la presencia de instituciones, pero no su capacidad, cobertura o calidad.
+-   No diferencia entre tipos de instituciones (universidades, politécnicas, institutos).
+
+## Usos del indicador
+
+-   Analizar la distribución territorial de la oferta de educación superior registrada.
+-   Servir como insumo para la planificación de políticas de acceso a la educación superior.
+-   Identificar áreas con un posible déficit de infraestructura física para la educación superior en relación con su población joven.
+
+
+## Referencias
+
+-   Secretaría de Educación Superior, Ciencia, Tecnología e Innovación. (2021). Base de datos de oferta académica de las IES. https://www.datosabiertos.gob.ec/dataset/base-de-datos-de-oferta-academica-de-ies
+-   Instituto Nacional de Estadística y Censos. (2024). Proyecciones Poblacionales. https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Instituciones de educación superior (IES)" = "ies",
+  "Población de 18 a 24 años" = "pob_18a24")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_ies_10k = ies / pob_18a24 * 10000)
+}
+
+salida <- c("Número de Instituciones de Educación Superior (IES) por cada 10.000 habitantes" = "tasa_ies_10k")
+
+tipo <- "razon"
+
+```

@@ -1,0 +1,139 @@
+---
+title: "Número de asociaciones profesionales e intelectuales por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-DS-004` |
+| Nombre del indicador | **Número de asociaciones profesionales e intelectuales por cada 100.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de organizaciones profesionales, científicas, culturales y sociales (colegios profesionales, sociedades científicas, clubes sociales, etc.), en relación con la población de un territorio, según el Registro Estadístico de Empresas (REEM).
+
+> **Fórmula**: 
+> $$\text{Tasa} = \left( \frac{\text{Número de asociaciones profesionales e intelectuales}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Empresas y organizaciones cuya actividad económica principal corresponde a las clases CIIU **S9412** y **S9499**. Dado que los datos del REEM se encuentran a este nivel de agregación (4 dígitos), este indicador incluye a todas las entidades clasificadas en las siguientes sub-categorías:
+    - **De la clase S9412 - Actividades de organizaciones profesionales:**
+        - **S9412.00**: Actividades de organizaciones profesionales (colegios de médicos, abogados, contables, etc.), asociaciones de especialistas (escritores, pintores, periodistas, etc.) y sociedades científicas.
+    - **De la clase S9499 - Actividades de otras asociaciones n.c.p.:**
+        - **S9499.01**: Actividades de organizaciones que promueven una causa pública (iniciativas ciudadanas, movimientos ambientalistas, etc.).
+        - **S9499.02**: Actividades de asociaciones de consumidores.
+        - **S9499.03**: Actividades de asociaciones de automovilistas.
+        - **S9499.04**: Actividades de asociaciones como clubes rotarios, logias masónicas, etc.
+        - **S9499.05**: Actividades de asociaciones de jóvenes, clubes culturales o recreativos (literarios, de cine, de coleccionistas, etc.).
+        - **S9499.06**: Actividades de concesión de donaciones por parte de asociaciones u otras organizaciones.
+
+## Metodología de cálculo
+
+1.  Contar el número total de entidades del REEM cuya actividad económica CIIU sea `S9412` o `S9499`.
+2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
+3.  Dividir el número de entidades para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo_tasa_profesionales, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2021.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_profesionales <- c("S9412", "S9499")
+
+empresas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_profesionales) %>%
+  count(cod_cant_estab, name = "n_asoc_profesionales")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_asoc_profesionales = replace_na(n_asoc_profesionales, 0),
+    tasa_profesionales_100k = (n_asoc_profesionales / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de organizaciones y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   La clasificación CIIU agrupa actividades y organizaciones muy diversas dentro de las mismas categorías, lo que puede afectar la precisión del indicador.
+-   El REEM considera únicamente organizaciones formalmente registradas, dejando fuera colectivos informales o asociaciones no constituidas legalmente.
+-   El indicador mide solo la cantidad de organizaciones registradas, sin reflejar su número de miembros, alcance territorial o impacto real en la sociedad civil.
+
+## Usos del indicador
+
+-   Analizar la densidad y distribución del tejido asociativo profesional y social en el país.
+-   Servir como un proxy de la vitalidad de la sociedad civil y el capital social en un territorio.
+-   Identificar la presencia de gremios y asociaciones clave para la articulación de políticas sectoriales.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2021). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Asociaciones profesionales e intelectuales" = "asoc_prof_int",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_asoc_prof_int_100k = asoc_prof_int / poblacion * 100000)
+}
+
+salida <- c("Número de asociaciones profesionales e intelectuales por cada 100.000 habitantes" =  "tasa_asoc_prof_int_100k")
+
+tipo <- "tasa"
+
+```

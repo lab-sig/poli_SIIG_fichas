@@ -1,0 +1,131 @@
+---
+title: "Proporción de Registros Únicos de Contribuyentes (RUC)"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-AE-006` |
+| Nombre del indicador | **Proporción de Registros Únicos de Contribuyentes (RUC)** |
+| Unidad de medida | Porcentaje (%) |
+| Fuente | Servicio de Rentas Internas (SRI) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Proporción |
+| Tipo de dato | Decimal |
+| Valor por defecto | 0 |
+
+## Descripción del indicador
+
+Este indicador mide la proporción de contribuyentes registrados en el RUC que se encuentran activos en un territorio determinado, en relación con el total nacional a partir de la información administrativa del Servicio de Rentas Internas (SRI).
+
+> **Fórmula**:
+> $$text{Proporción de RUC} = \left( \frac{\text{RUC activos en el territorio}}{\text{RUC activos nacionales}} \right)\times 100$$
+
+## Fuente de información
+
+-   **Nombre**: Catastro de Contribuyentes - Estadísticas Multidimensionales.
+-   **Institución responsable**: Servicio de Rentas Internas (SRI).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: [https://www.sri.gob.ec/estadisticas-sri](https://www.sri.gob.ec/estadisticas-sri)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia, Cantón, Año.
+- **Valor relevante**: El número total de RUCs cuyo `ESTADO` es "ACTIVO".
+
+## Metodología de cálculo
+
+1.  Obtener los datos del catastro de RUC del SRI para el año de análisis.
+2.  Filtrar la base de datos para incluir únicamente a los contribuyentes cuyo `ESTADO` es "ACTIVO".
+3.  Contar el número total de RUCs activos para cada cantón y provincia.
+4.  Sumar los totales territoriales para obtener el número total de RUCs activos a nivel nacional.
+5.  Aplicar la fórmula de la proporción y multiplicar por 100.
+
+```{r calculo-proporcion-ruc-activos, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de RUC del SRI
+sri_ruc <- read_dta("data/SRIRUC_2024.dta")
+
+# 1. Filtrar solo los RUCs activos
+ruc_activos <- sri_ruc %>%
+  filter(estado == "ACTIVO")
+
+# 2. Calcular el total nacional de RUCs activos (denominador)
+total_ruc_nacional_activo <- sum(ruc_activos$total_rucs, na.rm = TRUE)
+
+# 3. Calcular los totales por cantón y la proporción
+indicador_cantonal <- ruc_activos %>%
+  group_by(provincia, canton) %>%
+  summarise(
+    total_rucs_activos_canton = sum(total_rucs, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    proporcion_ruc = (total_rucs_activos_canton / total_ruc_nacional_activo) * 100
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El catastro del SRI es un registro y no requiere de un diseño muestral complejo para el análisis.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel cantonal o provincial para mostrar la concentración territorial de contribuyentes activos.
+-   **Gráfico de barras horizontales** para ordenar y comparar la proporción de RUC activos entre provincias o cantones.
+-   **Tabla de datos** que detalle el número de RUC activos por territorio y su porcentaje correspondiente.
+
+## Limitaciones
+
+-   El indicador depende de registros administrativos, que pueden presentar rezagos o inconsistencias en la actualización.
+-   No captura la magnitud de la actividad económica detrás de cada registro.
+-   La interpretación puede variar en territorios con poca cantidad de contribuyentes.
+
+## Usos del indicador
+
+-   Analizar la distribución territorial de los agentes económicos formalmente operativos.
+-   Servir como insumo para la planificación de políticas de desarrollo económico y formalización.
+-   Identificar la concentración de la base de contribuyentes activos a nivel nacional.
+
+## Referencias
+
+-   Servicio de Rentas Internas. (2024). Estadísticas Multidimensionales. https://www.sri.gob.ec/estadisticas-sri
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("anio","provincia","canton")
+
+var_num <- c("Total de RUCS" = "total_rucs")
+
+operacion <- function(tabla){
+  tabla |> 
+    mutate(proporcion_rucs = total_rucs/sum(total_rucs,na.rm=TRUE)) |> 
+    ungroup() 
+}
+
+salida <- c("Proporción de Registros Únicos de Contribuyentes (RUC)" =  "proporcion_rucs")
+
+tipo <- "porcentaje"
+
+
+```

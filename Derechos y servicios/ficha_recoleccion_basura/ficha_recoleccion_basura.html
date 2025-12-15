@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.42">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Sistema integrado de indicadores Geospaciales">
+
+<title>Porcentaje de viviendas con servicio público de recolección de basura</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="ficha_recoleccion_basura_files/libs/clipboard/clipboard.min.js"></script>
+<script src="ficha_recoleccion_basura_files/libs/quarto-html/quarto.js"></script>
+<script src="ficha_recoleccion_basura_files/libs/quarto-html/popper.min.js"></script>
+<script src="ficha_recoleccion_basura_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="ficha_recoleccion_basura_files/libs/quarto-html/anchor.min.js"></script>
+<link href="ficha_recoleccion_basura_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="ficha_recoleccion_basura_files/libs/quarto-html/quarto-syntax-highlighting-2f5df379a58b258e96c21c0638c20c03.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="ficha_recoleccion_basura_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="ficha_recoleccion_basura_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="ficha_recoleccion_basura_files/libs/bootstrap/bootstrap-1bc8a17f135ab3d594c857e9f48e611b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Porcentaje de viviendas con servicio público de recolección de basura</h1>
+            <p class="subtitle lead">Ficha metodológica</p>
+                      </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Sistema integrado de indicadores Geospaciales </p>
+            </div>
+    </div>
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#información-general-del-indicador" id="toc-información-general-del-indicador" class="nav-link active" data-scroll-target="#información-general-del-indicador"><span class="header-section-number">1</span> Información general del indicador</a></li>
+  <li><a href="#descripción-del-indicador" id="toc-descripción-del-indicador" class="nav-link" data-scroll-target="#descripción-del-indicador"><span class="header-section-number">2</span> Descripción del indicador</a></li>
+  <li><a href="#fuente-de-información" id="toc-fuente-de-información" class="nav-link" data-scroll-target="#fuente-de-información"><span class="header-section-number">3</span> Fuente de información</a></li>
+  <li><a href="#variables-y-categorías-relevantes" id="toc-variables-y-categorías-relevantes" class="nav-link" data-scroll-target="#variables-y-categorías-relevantes"><span class="header-section-number">4</span> Variables y categorías relevantes</a></li>
+  <li><a href="#metodología-de-cálculo" id="toc-metodología-de-cálculo" class="nav-link" data-scroll-target="#metodología-de-cálculo"><span class="header-section-number">5</span> Metodología de cálculo</a></li>
+  <li><a href="#consultas-y-sintaxis" id="toc-consultas-y-sintaxis" class="nav-link" data-scroll-target="#consultas-y-sintaxis"><span class="header-section-number">6</span> Consultas y sintaxis</a>
+  <ul class="collapse">
+  <li><a href="#a.-conexión-a-la-base-de-datos" id="toc-a.-conexión-a-la-base-de-datos" class="nav-link" data-scroll-target="#a.-conexión-a-la-base-de-datos">a. Conexión a la base de datos</a></li>
+  <li><a href="#b.-consulta-al-esquema-output-indicadores" id="toc-b.-consulta-al-esquema-output-indicadores" class="nav-link" data-scroll-target="#b.-consulta-al-esquema-output-indicadores">b. Consulta al esquema <code>output</code> (indicadores)</a></li>
+  <li><a href="#c.-consulta-al-esquema-mapas-polígonos" id="toc-c.-consulta-al-esquema-mapas-polígonos" class="nav-link" data-scroll-target="#c.-consulta-al-esquema-mapas-polígonos">c.&nbsp;Consulta al esquema <code>mapas</code> (polígonos)</a></li>
+  </ul></li>
+  <li><a href="#visualización-recomendada" id="toc-visualización-recomendada" class="nav-link" data-scroll-target="#visualización-recomendada"><span class="header-section-number">7</span> Visualización recomendada</a></li>
+  <li><a href="#limitaciones" id="toc-limitaciones" class="nav-link" data-scroll-target="#limitaciones"><span class="header-section-number">8</span> Limitaciones</a></li>
+  <li><a href="#usos-del-indicador" id="toc-usos-del-indicador" class="nav-link" data-scroll-target="#usos-del-indicador"><span class="header-section-number">9</span> Usos del indicador</a></li>
+  <li><a href="#mapa-provincial" id="toc-mapa-provincial" class="nav-link" data-scroll-target="#mapa-provincial"><span class="header-section-number">10</span> Mapa provincial</a>
+  <ul class="collapse">
+  <li><a href="#figura-1.-ratio-experiencia" id="toc-figura-1.-ratio-experiencia" class="nav-link" data-scroll-target="#figura-1.-ratio-experiencia"><strong>Figura 1.</strong> Ratio experiencia</a></li>
+  </ul></li>
+  <li><a href="#referencias" id="toc-referencias" class="nav-link" data-scroll-target="#referencias"><span class="header-section-number">11</span> Referencias</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<section id="información-general-del-indicador" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="información-general-del-indicador"><span class="header-section-number">1</span> Información general del indicador</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 62%">
+<col style="width: 37%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Elemento</th>
+<th>Descripción</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Código del indicador</td>
+<td><code>I-DS-003</code></td>
+</tr>
+<tr class="even">
+<td>Nombre del indicador</td>
+<td><strong>PPorcentaje de viviendas con servicio público de recolección de basura</strong></td>
+</tr>
+<tr class="odd">
+<td>Unidad de medida</td>
+<td>Porcentaje (%)</td>
+</tr>
+<tr class="even">
+<td>Fuente</td>
+<td>ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (diciembre)</td>
+</tr>
+<tr class="odd">
+<td>Nivel geográfico</td>
+<td>Provincial, Cantonal</td>
+</tr>
+<tr class="even">
+<td>Año de referencia</td>
+<td>2023</td>
+</tr>
+<tr class="odd">
+<td>Periodicidad</td>
+<td>Anual</td>
+</tr>
+<tr class="even">
+<td>Tipo de indicador</td>
+<td>Proporción</td>
+</tr>
+<tr class="odd">
+<td>Tipo de dato</td>
+<td>Decimal</td>
+</tr>
+<tr class="even">
+<td>Valor por defecto</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="descripción-del-indicador" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="descripción-del-indicador"><span class="header-section-number">2</span> Descripción del indicador</h2>
+<p>Este indicador mide el porcentaje de viviendas que utilizan el servicio municipal como principal medio para la eliminación de su basura, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada diciembre por el Instituto Nacional de Estadística y Censos (INEC).</p>
+<blockquote class="blockquote">
+<p><strong>Fórmula</strong>: <span class="math display">\[\text{Porcentaje} = \left( \frac{\text{Total de viviendas con servicio municipal de recolección de basura}}{\text{Total de viviendas}} \right) \times 100\]</span></p>
+</blockquote>
+</section>
+<section id="fuente-de-información" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="fuente-de-información"><span class="header-section-number">3</span> Fuente de información</h2>
+<ul>
+<li><strong>Nombre</strong>: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.</li>
+<li><strong>Institución responsable</strong>: Instituto Nacional de Estadística y Censos (INEC).</li>
+<li><strong>Cobertura</strong>: Nacional.</li>
+<li><strong>Desagregación</strong>: Provincial, Cantonal.</li>
+<li><strong>Acceso</strong>: <a href="https://www.ecuadorencifras.gob.ec" class="uri">https://www.ecuadorencifras.gob.ec</a></li>
+</ul>
+</section>
+<section id="variables-y-categorías-relevantes" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="variables-y-categorías-relevantes"><span class="header-section-number">4</span> Variables y categorías relevantes</h2>
+<ul>
+<li><strong>Pregunta</strong>: ¿Cómo elimina este hogar la mayor parte de la basura?</li>
+<li><strong>Variable categórica</strong>: Provincia, Cantón.</li>
+<li><strong>Valor relevante</strong>: Respuesta categorizada como “servicio municipal”.</li>
+</ul>
+</section>
+<section id="metodología-de-cálculo" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="metodología-de-cálculo"><span class="header-section-number">5</span> Metodología de cálculo</h2>
+<ol type="1">
+<li>Filtrar los registros válidos de la ENEMDU donde se reporta la variable de eliminación de basura.</li>
+<li>Contar el número de viviendas que utilizan el servicio municipal (<code>n_con_servicio</code>).</li>
+<li>Calcular el total de viviendas en la muestra (<code>n_total</code>).</li>
+<li>Aplicar la fórmula proporcional multiplicada por 100.</li>
+</ol>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Cargar librerías necesarias</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(haven)       <span class="co"># Para importar archivos .dta o .sav</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survey)      <span class="co"># Para análisis con diseños muestrales</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Leer la base de ENEMDU (se asume un archivo que contiene las variables de persona y vivienda)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>enemdu <span class="ot">&lt;-</span> <span class="fu">read_dta</span>(<span class="st">"data/enemdu_2023.dta"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Variable de eliminación de basura: 'vi13'</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Crear variable binaria: 1 si la vivienda usa el servicio municipal, 0 si no</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>enemdu <span class="ot">&lt;-</span> enemdu <span class="sc">%&gt;%</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">recoleccion_publica =</span> <span class="fu">if_else</span>(vi13 <span class="sc">==</span> <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">0</span>))</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Definir el diseño muestral (el indicador se mide a nivel de personas)</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>dsgn <span class="ot">&lt;-</span> <span class="fu">svydesign</span>(</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">ids =</span> <span class="sc">~</span>upm,</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">strata =</span> <span class="sc">~</span>estrato,</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">weights =</span> <span class="sc">~</span>fexp,</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> enemdu,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">nest =</span> <span class="cn">TRUE</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Calcular la proporción de viviendas con servicio público de recolección</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>indicador_basura <span class="ot">&lt;-</span> <span class="fu">svymean</span>(<span class="sc">~</span>recoleccion_publica, <span class="at">design =</span> dsgn, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="fu">confint</span>(indicador_basura)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<blockquote class="blockquote">
+<p>La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.</p>
+</blockquote>
+</section>
+<section id="consultas-y-sintaxis" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="consultas-y-sintaxis"><span class="header-section-number">6</span> Consultas y sintaxis</h2>
+<p>A continuación se presenta un ejemplo de consulta a una base de datos PostgreSQL para recuperar los datos del indicador y los polígonos necesarios:</p>
+<section id="a.-conexión-a-la-base-de-datos" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="a.-conexión-a-la-base-de-datos">a. Conexión a la base de datos</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(DBI)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(RPostgres)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>con <span class="ot">&lt;-</span> <span class="fu">dbConnect</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">Postgres</span>(),</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">dbname =</span> <span class="st">"nombre_bd"</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">host =</span> <span class="st">"host.servidor.com"</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">port =</span> <span class="dv">5432</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">user =</span> <span class="st">"usuario"</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">password =</span> <span class="st">"contraseña"</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<blockquote class="blockquote">
+<p>Contacta con el encargado de TI del Sistema para solicitar tu usuario y contraseña para realizar las consultas a la base de datos.</p>
+</blockquote>
+</section>
+<section id="b.-consulta-al-esquema-output-indicadores" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="b.-consulta-al-esquema-output-indicadores">b. Consulta al esquema <code>output</code> (indicadores)</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> </span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  provincia,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  anio,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  valor_indicador <span class="kw">AS</span> ratio_experiencia</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> output.indicador_ratio_experiencia</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> anio <span class="op">=</span> <span class="dv">2023</span>;</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+<section id="c.-consulta-al-esquema-mapas-polígonos" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="c.-consulta-al-esquema-mapas-polígonos">c.&nbsp;Consulta al esquema <code>mapas</code> (polígonos)</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> </span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  provincia,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  geom</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> mapas.provincias_ecuador;</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+</section>
+<section id="visualización-recomendada" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="visualización-recomendada"><span class="header-section-number">7</span> Visualización recomendada</h2>
+<ul>
+<li><strong>Mapa coroplético</strong> a nivel provincial con gradiente de intensidad según el valor del indicador.</li>
+<li><strong>Gráfico de barras horizontales</strong> con provincias/cantones ordenadas por valor.</li>
+<li><strong>Serie de tiempo</strong> mensual si se realiza seguimiento.</li>
+</ul>
+</section>
+<section id="limitaciones" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="limitaciones"><span class="header-section-number">8</span> Limitaciones</h2>
+<ul>
+<li>El indicador mide la existencia del servicio municipal, pero no su frecuencia ni calidad.</li>
+<li>El dato es autodeclarado por un informante del hogar.</li>
+<li>Cambios metodológicos o de cuestionario pueden afectar comparabilidad histórica.</li>
+</ul>
+</section>
+<section id="usos-del-indicador" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="usos-del-indicador"><span class="header-section-number">9</span> Usos del indicador</h2>
+<ul>
+<li>Monitorear la cobertura de un servicio de saneamiento ambiental esencial.</li>
+<li>Identificar déficits en la gestión de residuos sólidos a nivel territorial.</li>
+<li>SServir de insumo para la planificación de rutas de recolección y la ubicación de rellenos sanitarios.</li>
+</ul>
+</section>
+<section id="mapa-provincial" class="level2" data-number="10">
+<h2 data-number="10" class="anchored" data-anchor-id="mapa-provincial"><span class="header-section-number">10</span> Mapa provincial</h2>
+<section id="figura-1.-ratio-experiencia" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="figura-1.-ratio-experiencia"><strong>Figura 1.</strong> Ratio experiencia</h3>
+<p>Mapa coroplético del ratio de experiencia a nivel provincial.</p>
+<p><strong>Corte:</strong> Diciembre 2024.</p>
+<p><img src="alumbrado_piloto.png" class="img-fluid"></p>
+<p><strong>Fuente:</strong> ENEMDU, INEC (Gráfico temporal)</p>
+</section>
+</section>
+<section id="referencias" class="level2" data-number="11">
+<h2 data-number="11" class="anchored" data-anchor-id="referencias"><span class="header-section-number">11</span> Referencias</h2>
+<ul>
+<li>Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <a href="https://www.ecuadorencifras.gob.ec" class="uri">https://www.ecuadorencifras.gob.ec</a></li>
+<li>Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.</li>
+</ul>
+<p><img src="images/logo_siig.png" class="img-fluid"></p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

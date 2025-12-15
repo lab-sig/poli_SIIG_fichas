@@ -1,0 +1,127 @@
+---
+title: "Tasa de Cuentas de Crédito por cada 10.000 habitantes (15+ años)"
+subtitle: "Ficha metodológica"
+author: "Sistema integrado de indicadores Geospaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-FN-004` |
+| Nombre del indicador | **Tasa de Cuentas de Crédito por cada 10.000 habitantes (15+ años)** |
+| Unidad de medida | Tasa por 10.000 habitantes |
+| Fuente | Banco Central del Ecuador (BCE) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la proporción de cuentas de crédito existentes en un territorio en relación con la población mayor de 15 años. Refleja el nivel de acceso al financiamiento formal de la población adulta y permite identificar diferencias territoriales en la inclusión financiera para microcrédito y crédito productivo, a partir de los registros administrativos del Banco Central del Ecuador (BCE) y las proyecciones poblacionales del INEC.
+
+> **Fórmula**:
+> $$\text{Tasa} = \left( \frac{\text{Número total de cuentas de crédito}}{\text{Población de 15 años o más}} \right) \times 10.000$$
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas de Inclusión Financiera y Proyecciones Poblacionales.
+-   **Institución responsable**: Banco Central del Ecuador (BCE) e Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: [https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html](https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html) y [https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/](https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia.
+- **Valor relevante**: Número total de cuentas de crédito por provincia y población mayor a 15 años provincial según proyecciones del INEC.
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos del BCE sobre cuentas para el año de interés.
+2.  Filtrar los registros para seleccionar únicamente aquellos donde `tipo_cuenta` sea "Credito".
+3.  Para cada provincia, registrar el número total de cuentas.
+4.  Obtener el dato de la población mayor a 15 años para cada provincia del INEC.
+5.  Aplicar la fórmula de la tasa, dividiendo el numerador para el denominador y multiplicando por 1.000.
+
+```{r calculo-tasa-credito, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+bce_cuentas_credito <- read_dta("data/INCFINCUENTASCREDITO2024.dta")
+poblacion_provincial <- read_csv("data/proyecciones_poblacionales_2024.csv")
+
+# 1. Obtener el número de cuentas de crédito por provincia
+cuentas_por_provincia <- bce_cuentas_credito %>%
+  filter(tipo_cuenta == "Credito") %>%
+  select(provincia, n_cuentas_credito = numero_de_cuentas_mayores_a_15_anos)
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- cuentas_por_provincia %>%
+  left_join(poblacion_provincial, by = "provincia") %>%
+  mutate(
+    tasa_credito_por_mil_hab = (n_cuentas_credito / poblacion_total) * 10000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos del BCE son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+## Visualización recomendada
+
+- **Mapa coroplético** a nivel provincial para mostrar la distribución territorial de la tasa de cuentas de crédito.
+- **Gráfico de barras horizontales** para comparar las provincias según la penetración del crédito formal.
+- **Tabla de datos** que detalle el número de cuentas de crédito, la población mayor a 15 años y la tasa calculada por provincia.
+
+## Limitaciones
+
+- La información depende de registros administrativos y puede estar sujeta a cambios en la disponibilidad o calidad de los datos.
+- El indicador no refleja características cualitativas como el uso o el impacto de los créditos.
+- La comparabilidad en el tiempo puede verse afectada por ajustes metodológicos o cambios en la fuente de información.
+
+## Usos del indicador
+
+-   Analizar la profundidad del mercado de crédito formal a nivel territorial.
+-   Servir como insumo para políticas de inclusión financiera y de acceso al financiamiento.
+-   Identificar provincias con baja penetración de crédito que podrían indicar barreras de acceso o menor desarrollo económico.
+
+
+## Referencias
+
+-   Banco Central del Ecuador. (2018). Estadísticas de Inclusión Financiera. https://contenido.bce.fin.ec/documentos/informacioneconomica/MonetarioFinanciero/ix_InclusionFinanciera.html
+-   Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.
+-   Instituto Nacional de Estadística y Censos. (2024). Proyecciones Poblacionales. https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/
+-   Metadata interna del Sistema Integrado de Indicadores Geospaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia")
+
+var_num <- c("Cuentas de crédito por 10.000 (15+)" = "tasa_cuentas_credito_10k_adultos")
+
+operacion <- function(tabla){
+  tabla
+}
+
+salida <- c("Tasa de Cuentas de Crédito por cada 10.000 habitantes (15+ años)" = "Cuentas de crédito por 10.000 (15+)")
+
+tipo <- "numero"
+
+```

@@ -1,0 +1,139 @@
+---
+title: "Tasa de Empleo Adecuado"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-ED-015` |
+| Nombre del indicador | **Tasa de Empleo Adecuado** |
+| Unidad de medida | Porcentaje (%) |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Proporción |
+| Tipo de dato | Decimal |
+| Valor por defecto | 9999 |
+
+## Descripción del indicador
+
+Este indicador mide el porcentaje de la población económicamente activa que se encuentra en empleo adecuado, según la clasificación establecida por el Instituto Nacional de Estadística y Censos (INEC) a partir de la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU).
+
+> **Fórmula**:
+> $$\text{Tasa de Empleo Adecuado} = \left( \frac{\text{Número de personas con empleo adecuado}}{\text{Población Económicamente Activa Total}} \right) \times 100$$
+
+## Fuente de información
+
+-   **Nombre**: Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU).
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en una variable derivada de la encuesta ENEMDU).
+- **Variable categórica**: Provincia, Año.
+- **Valor relevante**: 
+    - **Universo de cálculo**: Personas de 15 años y más que forman parte de la Población Económicamente Activa (PEA) y que, de acuerdo con la clasificación del INEC, se encuentran en la categoría de empleo adecuado.
+
+## Metodología de cálculo
+
+1.  Filtrar la base de datos de la ENEMDU para la población en edad de trabajar (15 años y más).
+2.  Identificar a las personas que forman parte de la Población Económicamente Activa (PEA).
+3.  Dentro de la PEA, contar el número de personas clasificadas como empleo adecuado.
+4.  Dividir ese valor para el total de la PEA y multiplicar el resultado por 100 para obtener el porcentaje.
+
+```{r calculo-empleo-adecuado, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(survey)
+library(haven)
+
+# Leer la base de datos de personas de la ENEMDU
+enemdu_personas <- read_dta("data/enemdu_persona_2024_04.dta")
+
+# Variables de interés: p03 (edad), condact (condición laboral derivada)
+enemdu <- enemdu %>%
+  mutate(
+    pet             = if_else(p03 >= 15, 1, 0),                    # población en edad de trabajar
+    pea             = if_else(pet == 1 & condact %in% 1:5, 1, 0),  # población económicamente activa
+    empleo_adecuado = if_else(pea == 1 & condact == 1, 1, 0)       # marcador del indicador
+  )
+
+# Definir el diseño muestral (estrato, UPM, factor de expansión de PERSONAS)
+dsgn <- svydesign(
+  ids     = ~upm,
+  strata  = ~estrato,
+  weights = ~fexp,
+  data    = enemdu,
+  nest    = TRUE
+)
+
+# Calcular la proporción de empleo adecuado dentro de la PEA
+tasa_empleo_adecuado <- svymean(~empleo_adecuado, subset(dsgn, pea == 1), na.rm = TRUE)
+confint(tasa_empleo_adecuado)
+```
+
+> La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial para identificar las disparidades territoriales en la calidad del empleo.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Serie de tiempo** mensual para analizar la evolución del mercado laboral.
+
+## Limitaciones
+
+-   El indicador se basa en información de encuesta, por lo que puede presentar márgenes de error.
+-   Depende de variables autodeclaradas, lo que puede generar inconsistencias en los datos.
+-   Los cambios metodológicos a lo largo del tiempo pueden afectar la comparabilidad de los resultados.
+
+> **Nota sobre comparabilidad histórica:** Según el INEC, se deben tener en cuenta las siguientes consideraciones metodológicas al comparar datos de la ENEMDU a lo largo del tiempo:
+>
+> -   **Año 2018:** Se realizó un recálculo de los factores de expansión para este año con el fin de garantizar la comparabilidad de la serie con la metodología vigente.
+> -   **Año 2020:** No se generó una base de datos anual. Entre abril y agosto, la recolección de datos fue telefónica debido a la pandemia, lo que la hace metodológicamente incompatible con la agregación anual de la muestra.
+> -   **Años 2019, 2021 y 2022:** Las bases de datos anuales para estos años son metodológicamente consistentes y comparables entre sí y con la metodología actual.
+
+## Usos del indicador
+
+-   Analizar la calidad del mercado laboral y su evolución.
+-   Servir como insumo para la formulación de políticas económicas y de empleo.
+-   Identificar brechas en la calidad del empleo por territorio, sexo u otros grupos poblacionales.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2024). Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU). https://www.ecuadorencifras.gob.ec/empleo-desempleo-y-subempleo/
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","sexo","nivel_instruccion","lee_escribe")
+
+var_num <- c("Empleo adecuado" = "empleo_adecuado",
+             "PEA"             = "pea")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_empleo_adecuado = empleo_adecuado/pea)
+}
+
+salida <- c("Tasa de Empleo Adecuado" = "tasa_empleo_adecuado")
+
+tipo <- "porcentaje"
+
+```

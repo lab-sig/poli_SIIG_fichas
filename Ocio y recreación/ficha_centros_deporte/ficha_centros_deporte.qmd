@@ -1,0 +1,151 @@
+---
+title: "Centros de deporte por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-OR-001` |
+| Nombre del indicador | **Centros de deporte por cada 100.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021|
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de empresas dedicadas a la enseñanza, gestión, promoción y práctica de actividades deportivas, en relación con la población de un territorio, según el Registro Estadístico de Empresas (REEM).
+
+> **Fórmula**: 
+> $$\text{Tasa} = \left( \frac{\text{Número de empresas de actividades deportivas}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **P8541**, **R9311**, **R9312** y **R9319**. Dado que los datos del REEM se encuentran a este nivel de agregación (4 dígitos), este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+    - **De la clase P8541 - Enseñanza deportiva y recreativa:**
+        - **P8541.01**: Enseñanza en adiestramiento deportivo (béisbol, basketball, volleyball, fútbol, etc.).
+        - **P8541.02**: Enseñanza de gimnasia, yoga.
+        - **P8541.03**: Enseñanza de equitación en academias o escuelas.
+        - **P8541.04**: Enseñanza de natación.
+        - **P8541.05**: Enseñanza de artes marciales.
+        - **P8541.09**: Otro tipo de enseñanza deportiva y recreativa (campamentos, clases de cartas, instructores, etc.).
+    - **De la clase R9311 - Gestión de instalaciones deportivas:**
+        - **R9311.01**: Explotación de estadios de fútbol, piscinas, campos de golf, circuitos de carreras, etc.
+        - **R9311.02**: Explotación de pabellones de boxeo y gimnasios.
+        - **R9311.03**: Organización y gestión de competencias deportivas por organizaciones con instalaciones propias.
+        - **R9311.04**: Explotación de boleras.
+    - **De la clase R9312 - Actividades de los clubes deportivos:**
+        - **R9312.00**: Actividades de clubes deportivos (fútbol, natación, golf, boxeo, ajedrez, atletismo, etc.).
+    - **De la clase R9319 - Otras actividades deportivas:**
+        - **R9319.01**: Actividades de productores y promotores de competencias deportivas.
+        - **R9319.02**: Actividades por cuenta propia de deportistas, atletas, árbitros, jueces, etc.
+        - **R9319.03**: Actividades de las ligas deportivas y de órganos reguladores.
+        - **R9319.04**: Actividades de los guías de montaña.
+        - **R9319.05**: Actividades relacionadas con carreras de caballos, galgos y automóviles.
+        - **R9319.06**: Gestión de reservas para la caza y pesca deportiva o recreativa.
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM cuya actividad económica CIIU sea `P8541`, `R9311`, `R9312` o `R9319`.
+2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-comercio-cultural, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2021.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_deporte <- c("P8541", "R9311", "R9312", "R9319")
+
+empresas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_deporte) %>%
+  count(cod_cant_estab, name = "n_empresas_deporte")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_empresas_deporte = replace_na(n_empresas_deporte, 0),
+    tasa_deporte_100k = (n_empresas_deporte / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de empresas y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   La clasificación del REEM agrupa una amplia gama de actividades, desde grandes estadios hasta guías de montaña individuales, lo que dificulta el análisis de un tipo de servicio específico.
+-   El registro no captura la infraestructura deportiva informal o comunitaria no registrada como empresa.
+-   El indicador mide el número de empresas, no la calidad, capacidad o accesibilidad de las instalaciones.
+
+## Usos del indicador
+
+-   Diagnosticar la oferta de servicios e infraestructura para el deporte y la recreación en el territorio.
+-   Servir como insumo para políticas de fomento al deporte y la vida activa.
+-   Identificar áreas con potencial para el desarrollo de turismo deportivo.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Centros de deporte" = "centro_deporte",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_centros_deporte_100k = centro_deporte / poblacion * 100000)
+}
+
+salida <- c("Centros de deporte por cada 100.000 habitantes" = "tasa_centros_deporte_100k")
+
+tipo <- "numero"
+
+```

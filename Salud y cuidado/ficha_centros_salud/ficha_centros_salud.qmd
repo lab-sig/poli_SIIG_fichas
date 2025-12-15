@@ -1,0 +1,157 @@
+---
+title: "Número de establecimientos de salud por cada 100.000 habitantes"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-SC-005` |
+| Nombre del indicador | **Número de establecimientos de salud por cada 100.000 habitantes** |
+| Unidad de medida | Tasa (decimal) |
+| Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021 |
+| Periodicidad | Anual |
+| Tipo de indicador | Tasa |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la densidad de empresas y establecimientos dedicados a la atención de la salud humana (hospitales, clínicas, consultorios, laboratorios, etc.), en relación con la población de un territorio, en relación con la población de un territorio, según el Registro Estadístico de Empresas (REEM).
+
+> **Fórmula**: 
+> $$\text{Tasa} = \left( \frac{\text{Número de establecimientos de salud}}{\text{Población total}} \right) \times 100.000$$
+
+## Fuente de información
+
+-   **Nombre**: Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **Q8610**, **Q8620** y **Q8690**. Este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+    - **De la clase Q8610 - Actividades de hospitales:**
+        - **Q8610.01**: Actividades de hospitales básicos y generales.
+        - **Q8610.02**: Actividades de clínicas del día, básicas y generales.
+        - **Q8610.03**: Actividades de hospitales especializados.
+        - **Q8610.04**: Actividades de clínicas especializadas.
+        - **Q8610.05**: Servicios de centros de planificación familiar con alojamiento.
+    - **De la clase Q8620 - Actividades de médicos y odontólogos:**
+        - **Q8620.01**: Consulta y tratamiento por médicos generales y especialistas.
+        - **Q8620.02**: Actividades de atención odontológica general o especializada.
+        - **Q8620.03**: Servicios de centros de planificación familiar sin alojamiento.
+        - **Q8620.04**: Actividades de atención odontológica en salas de operaciones.
+        - **Q8620.05**: Servicios de asistencia médica privada a pacientes internos por médicos externos.
+    - **De la clase Q8690 - Otras actividades de atención de la salud humana:**
+        - **Q8690.11**: Actividades de enfermeros y auxiliares de enfermería.
+        - **Q8690.12**: Actividades de personal paramédico especializado.
+        - **Q8690.13**: Actividades de optometría y oftalmología.
+        - **Q8690.14**: Actividades de quiropráctica.
+        - **Q8690.15**: Actividades de acupuntura.
+        - **Q8690.16**: Actividades de homeopatía.
+        - **Q8690.17**: Actividades de parteras, fisioterapia, podología, etc.
+        - **Q8690.18**: Actividades de personal paramédico de odontología.
+        - **Q8690.21**: Actividades de laboratorios de radiología y centros de diagnóstico por imagen.
+        - **Q8690.22**: Actividades de laboratorios clínicos.
+        - **Q8690.91**: Transporte de pacientes en ambulancias.
+        - **Q8690.92**: Actividades de bancos de sangre, esperma, órganos, etc.
+        - **Q8690.99**: Otros servicios auxiliares al tratamiento médico (vacunación, etc.).
+
+## Metodología de cálculo
+
+1.  Contar el número total de empresas del REEM cuya actividad económica CIIU sea `Q8610`, `Q8620` o `Q8690`.
+2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
+3.  Dividir el número de empresas para la población total.
+4.  Multiplicar el resultado por 100.000 para obtener la tasa.
+
+```{r calculo-tasa-recreacion, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+reem_empresas <- read_dta("data/reem_empresas_2021.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+
+# 1. Definir los códigos CIIU de interés y contar empresas por cantón
+ciiu_salud <- c("Q8610", "Q8620", "Q8690")
+
+empresas_por_canton <- reem_empresas %>%
+  filter(ciiu4_nivel4 %in% ciiu_salud) %>%
+  count(cod_cant_estab, name = "n_establecimientos_salud")
+
+# 2. Unir con los datos de población y calcular la tasa
+datos_indicador <- poblacion_cantonal %>%
+  left_join(empresas_por_canton, by = c("dpa_canton" = "cod_cant_estab")) %>%
+  mutate(
+    n_establecimientos_salud = replace_na(n_establecimientos_salud, 0),
+    tasa_salud_100k = (n_establecimientos_salud / poblacion_total) * 100000
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** que detalle el número de empresas y la tasa por cada 100.000 habitantes.
+
+## Limitaciones
+
+-   El indicador se basa en el registro de empresas y no distingue entre establecimientos de salud públicos y privados, por lo que representa la oferta total de servicios de salud formales.
+-   La clasificación del REEM agrupa una amplia gama de actividades, desde grandes hospitales hasta consultorios individuales o servicios de ambulancia.
+-   El indicador mide el número de establecimientos, no su capacidad (camas, personal), nivel de especialización o calidad de la atención.
+
+## Usos del indicador
+
+-   Diagnosticar la oferta de infraestructura y servicios de salud en el territorio.
+-   Servir como insumo para políticas de salud pública y planificación de la red de servicios.
+-   Identificar áreas con potencial déficit o superávit de establecimientos de salud.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia","canton","anio")
+
+var_num <- c(
+  "Establecimientos de salud" = "emp_estab_salud",
+  "Población total" = "poblacion")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_estab_salud_100k = emp_estab_salud / poblacion * 100000)
+}
+
+salida <- c("Número de establecimientos de salud por cada 100.000 habitantes" =  "tasa_estab_salud_100k")
+
+tipo <- "tasa"
+
+```
+
