@@ -105,14 +105,14 @@ datos_indicador
 var_group <- c("provincia")
 
 var_num <- c(
-  "Puntos de atención financiera por 1.000 km²" = "tasa_puntos_atencion_1000km2"
+  "Puntos de atención financiera por 1.000 km²" = "puntos_de_atencion_por_cada_1000_km2"
 )
 
 operacion <- function(tabla){
   tabla
 }
 
-salida <- c("Puntos de Atención Financiera por cada 1.000 km²" = "Puntos de atención financiera por 1.000 km²")
+salida <- c("Puntos de Atención Financiera por cada 1.000 km²" = "puntos_de_atencion_por_cada_1000_km2")
 
 tipo <- "numero"
 

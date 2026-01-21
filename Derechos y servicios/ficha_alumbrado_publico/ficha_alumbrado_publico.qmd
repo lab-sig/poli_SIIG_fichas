@@ -17,8 +17,8 @@ format:
 | Código del indicador  | `I-DS-008` |
 | Nombre del indicador  | **Porcentaje de viviendas con alumbrado público** |
 | Unidad de medida      | Porcentaje (%) |
-| Fuente                | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (diciembre) |
-| Nivel geográfico      | Provincial, Cantonal |
+| Fuente                | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (INEC) |
+| Nivel geográfico      | Provincial |
 | Año de referencia     | 2024 |
 | Periodicidad          | Anual |
 | Tipo de indicador     | Proporción |
@@ -27,10 +27,11 @@ format:
 
 ## Descripción del indicador
 
-Este indicador representa el porcentaje de viviendas que declaran contar con alumbrado público, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada diciembre por el Instituto Nacional de Estadística y Censos (INEC).
+Este indicador representa el porcentaje de viviendas (hogares) que declaran contar con alumbrado público como su tipo principal de alumbrado, con base en la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada por el Instituto Nacional de Estadística y Censos (INEC).
 
 > **Fórmula**:  
-> $$ \text{Porcentaje} = \left( \frac{\text{Total de viviendas que disfrutan de alumbrado público}}{\text{Total de viviendas encuestadas}} \right) \times 100 $$
+> $$ \text{Porcentaje} = \left( \frac{\text{Viviendas con alumbrado público}}{\text{Total de viviendas}} \right)\times 100 $$
+
 
 ## Fuente de información
 
@@ -43,19 +44,20 @@ Este indicador representa el porcentaje de viviendas que declaran contar con alu
 ## Variables y categorías relevantes
 
 - **Pregunta**: ¿Con qué tipo de alumbrado cuenta principalmente este hogar?
-- **Variable categórica**: Provincia, Cantón, Año.
+- **Variable categórica**: Provincia.
 - **Valor relevante**: Respuesta categorizada como “alumbrado público”.
 
 ## Metodología de cálculo
 
-1. Filtrar los registros válidos de la ENEMDU donde se reporta la variable de alumbrado.
-2. Contar el número de viviendas con alumbrado público (`n_alumbrado`).
-3. Calcular el total de viviendas en la muestra (`n_total`).
-4. Aplicar la fórmula proporcional multiplicada por 100.
+1. Identificar los registros del hogar/vivienda donde exista información del tipo de alumbrado.
+2. Crear una variable binaria:
+   - `alumbrado_publico = 1` si el hogar reporta “alumbrado público”,
+   - `alumbrado_publico = 0` en caso contrario.
+3. Estimar el porcentaje a nivel provincial utilizando el factor de expansión (`fexp`) y el diseño muestral de ENEMDU.
+
 
 ```{r calculo_indicador_alumbrado, eval=FALSE, message=FALSE, warning=FALSE}
 
-# Cargar librerías necesarias
 library(haven)       # Para importar archivos .dta o .sav
 library(survey)      # Para análisis con diseños muestrales
 library(tidyverse)
@@ -77,9 +79,22 @@ dsgn <- svydesign(
   nest = TRUE
 )
 
-# Calcular la proporción de viviendas con alumbrado público
-indicador_alumbrado <- svymean(~alumbrado_publico, design = dsgn, na.rm = TRUE)
-confint(indicador_alumbrado)
+# Calcular el indicador a nivel provincial (recomendado)
+indicador_alumbrado <- svyby(
+  ~alumbrado_publico,
+  by     = ~provincia,
+  design = dsgn,
+  FUN    = svymean,
+  na.rm  = TRUE
+)
+
+# Convertir a porcentaje
+indicador_alumbrado <- indicador_alumbrado %>%
+  as.data.frame() %>%
+  mutate(pct_alumbrado_publico = alumbrado_publico * 100)
+
+indicador_alumbrado
+
 ```
 
 > La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
@@ -117,7 +132,8 @@ confint(indicador_alumbrado)
 
 ![](images/logo_siig.png)
 
-```{r}
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
 var_group <- c("provincia")
 
 var_num <- c("Porcentaje de hogares que tienen acceso a alumbrado público" = "alumbrado_publico",

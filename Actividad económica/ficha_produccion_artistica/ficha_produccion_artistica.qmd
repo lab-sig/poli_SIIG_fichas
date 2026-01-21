@@ -21,13 +21,13 @@ format:
 | Nivel geográfico | Provincial, Cantonal |
 | Año de referencia | 2023 |
 | Periodicidad | Anual |
-| Tipo de indicador | Tasa |
+| Tipo de indicador | Ratio |
 | Tipo de dato | Decimal |
 | Valor por defecto | 0 |
 
 ## Descripción del indicador
 
-Este indicador mide la densidad de empresas dedicadas a actividades creativas, artísticas, de entretenimiento y de gestión de museos en relación con la población de un territorio, a partir de la información del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+Este indicador mide la densidad de empresas cuya actividad económica principal se relaciona con la producción creativa, artística y de entretenimiento, así como con museos y la gestión de lugares/edificios históricos, en relación con la población de un territorio. Se calcula a partir del REEM y las proyecciones poblacionales del INEC.
 
 > **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de empresas de producción artística y cultural}}{\text{Población total}} \right) \times 100.000$$
 
@@ -119,20 +119,24 @@ datos_indicador
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","anio")
+var_group <- c("provincia","canton")
 
 var_num <- c(
-  "Empresas artísticas y culturales" = "empresa_art_cult",
-  "Población total" = "poblacion")
+  "Empresas artísticas y culturales" = "empresa_art_cult"
+)
 
-operacion <- function(tabla){
-  tabla |>
+operacion <- function(tabla, tabla_poblacion){
+  
+  tabla %>% 
+    left_join(tabla_poblacion) %>% 
     mutate(tasa_empresas_art_cult_100k = empresa_art_cult / poblacion * 100000)
 }
 
+salida <- c(
+  "Número de empresas de producción artística y cultural por cada 100.000 habitantes" =
+    "tasa_empresas_art_cult_100k"
+)
 
-salida <- c("Número de empresas de producción artística y cultural por cada 100.000 habitantes" =  "tasa_empresas_art_cult_100k")
-
-tipo <- "tasa"
+tipo <- "ratio"
 
 ```

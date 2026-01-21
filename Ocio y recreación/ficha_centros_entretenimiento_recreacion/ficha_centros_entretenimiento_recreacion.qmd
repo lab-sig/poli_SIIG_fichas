@@ -19,9 +19,9 @@ format:
 | Unidad de medida | Tasa (decimal) |
 | Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
 | Nivel geográfico | Provincial, Cantonal |
-| Año de referencia | 2021 |
+| Año de referencia | 2023 |
 | Periodicidad | Anual |
-| Tipo de indicador | Tasa |
+| Tipo de indicador | Ratio |
 | Tipo de dato | Decimal |
 | Valor por defecto | NA |
 
@@ -44,7 +44,7 @@ Este indicador mide la densidad de empresas dedicadas a actividades de recreaci�
 
 -   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
 -   **Variable categórica**: Provincia, Cantón.
--   **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **R9321**, **R9329**, **H4922**, **I5630** y **H5021**. Este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
+-   **Valor relevante**: Empresas cuya actividad económica principal corresponde a las clases CIIU **R9321** y **R9329**. Este indicador incluye a todas las empresas clasificadas en las siguientes sub-categorías:
     - **De la clase R9321 - Actividades de parques de atracciones y parques temáticos:**
         - **R9321.00**: Explotación de atracciones mecánicas, acuáticas, juegos, espectáculos y exposiciones temáticas.
     - **De la clase R9329 - Otras actividades de esparcimiento y recreativas n.c.p.:**
@@ -53,23 +53,10 @@ Este indicador mide la densidad de empresas dedicadas a actividades de recreaci�
         - **R9329.03**: Explotación de discotecas, pistas de baile y karaokes.
         - **R9329.04**: Actividades de productores o empresarios de espectáculos en vivo (no artísticos ni deportivos).
         - **R9329.09**: Otras actividades (gestión de estaciones de esquí, galleras, plazas de toros, etc.).
-    - **De la clase H4922 - Otras actividades de transporte de pasajeros por vía terrestre:**
-        - **H4922.01**: Servicios regulares de autobuses de larga distancia, excursiones, tricimotos, etc.
-        - **H4922.02**: Servicios de taxis.
-        - **H4922.03**: Servicios de teleféricos, funiculares, telesillas y telecabinas (no urbanos).
-        - **H4922.04**: Alquiler de automóviles privados con conductor.
-        - **H4922.05**: Servicios de autobuses escolares y para transporte de empleados.
-        - **H4922.06**: Transporte de pasajeros en vehículos de tracción humana o animal.
-    - **De la clase I5630 - Actividades de servicio de bebidas:**
-        - **I5630.01**: Actividades de bares, tabernas, coctelerías, discotecas (con suministro predominante de bebidas) cervecerías y pubs.
-        - **I5630.02**: Actividades de cafés, tiendas de jugos de fruta, vendedores ambulantes de bebidas, etcétera.
-    - **De la clase H5021 - Transporte de pasajeros por vías de navegación interiores:**
-        - **H5021.01**: Transporte de pasajeros en transbordadores, taxis acuáticos, etc.
-        - **H5021.02**: Alquiler de embarcaciones de placer con tripulación.
 
 ## Metodología de cálculo
 
-1.  Contar el número total de empresas del REEM cuya actividad económica CIIU sea `R9321`, `R9329`, `H4922`, `I5630` o `H5021`.
+1.  Contar el número total de empresas del REEM cuya actividad económica CIIU sea `R9321` o `R9329`.
 2.  Obtener el dato de población total para la misma provincia/cantón y año, a partir de las proyecciones poblacionales del INEC.
 3.  Dividir el número de empresas para la población total.
 4.  Multiplicar el resultado por 100.000 para obtener la tasa.
@@ -80,8 +67,8 @@ library(tidyverse)
 library(haven)
 
 # Leer las bases de datos de origen
-reem_empresas <- read_dta("data/reem_empresas_2021.dta")
-poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+reem_empresas <- read_dta("data/reem_empresas_2023.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2023.csv")
 
 # 1. Definir los códigos CIIU de interés y contar empresas por cantón
 ciiu_recreacion <- c("R9321", "R9329", "H4922", "I5630", "H5021")
@@ -133,19 +120,21 @@ datos_indicador
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","anio")
+var_group <- c("provincia","canton")
 
 var_num <- c(
-  "Centros de recreación y entretenimiento" = "centro_recreacion",
-  "Población total" = "poblacion")
+  "Centros de recreación y entretenimiento" = "centro_recreacion"
+)
 
-operacion <- function(tabla){
-  tabla |>
+operacion <- function(tabla, tabla_poblacion){
+
+  tabla %>% 
+    left_join(tabla_poblacion) %>% 
     mutate(tasa_centros_recreacion_100k = centro_recreacion / poblacion * 100000)
 }
 
 salida <- c("Centros de recreación y entretenimiento por cada 100.000 habitantes" = "tasa_centros_recreacion_100k")
 
-tipo <- "numero"
+tipo <- "ratio"
 
 ```

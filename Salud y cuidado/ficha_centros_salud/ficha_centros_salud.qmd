@@ -19,9 +19,9 @@ format:
 | Unidad de medida | Tasa (decimal) |
 | Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |
 | Nivel geográfico | Provincial, Cantonal |
-| Año de referencia | 2021 |
+| Año de referencia | 2023 |
 | Periodicidad | Anual |
-| Tipo de indicador | Tasa |
+| Tipo de indicador | Ratio |
 | Tipo de dato | Decimal |
 | Valor por defecto | NA |
 
@@ -85,8 +85,8 @@ library(tidyverse)
 library(haven)
 
 # Leer las bases de datos de origen
-reem_empresas <- read_dta("data/reem_empresas_2021.dta")
-poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2021.csv")
+reem_empresas <- read_dta("data/reem_empresas_2023.dta")
+poblacion_cantonal <- read_csv("data/proyecciones_poblacionales_2023.csv")
 
 # 1. Definir los códigos CIIU de interés y contar empresas por cantón
 ciiu_salud <- c("Q8610", "Q8620", "Q8690")
@@ -138,15 +138,15 @@ datos_indicador
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","anio")
+var_group <- c("provincia","canton")
 
 var_num <- c(
-  "Establecimientos de salud" = "emp_estab_salud",
-  "Población total" = "poblacion")
+  "Establecimientos de salud" = "emp_estab_salud")
 
-operacion <- function(tabla){
+operacion <- function(tabla, tabla_poblacion){
   tabla |>
-    mutate(tasa_estab_salud_100k = emp_estab_salud / poblacion * 100000)
+    left_join(tabla_poblacion) |>
+    mutate(tasa_estab_salud_100k = (emp_estab_salud / poblacion) * 100000)
 }
 
 salida <- c("Número de establecimientos de salud por cada 100.000 habitantes" =  "tasa_estab_salud_100k")

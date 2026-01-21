@@ -112,7 +112,8 @@ datos_indicador
 ![](images/logo_siig.png)
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","nivel_educacion")
+var_group <- c("provincia","canton")
+#,"nivel_educacion" borre esto
 
 var_num <- c("Centros educativos con bachillerato completo" = "centros_eduactivos_completos","Total de centros educativos" = "total_centros")
 

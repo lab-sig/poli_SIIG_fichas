@@ -21,7 +21,7 @@ format:
 | Nivel geográfico | Provincial, Cantonal |
 | Año de referencia | 2023 |
 | Periodicidad | Anual |
-| Tipo de indicador | Tasa |
+| Tipo de indicador | Ratio |
 | Tipo de dato | Decimal |
 | Valor por defecto | 0 |
 
@@ -87,47 +87,6 @@ datos_indicador
 
 > La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
 
-## Consultas y sintaxis
-
-A continuación se presenta un ejemplo de consulta a una base de datos PostgreSQL para recuperar los datos del indicador y los polígonos necesarios:
-
-### a. Conexión a la base de datos {.unnumbered}
-
-``` r
-library(DBI)
-library(RPostgres)
-
-con <- dbConnect(
-  Postgres(),
-  dbname = "nombre_bd",
-  host = "host.servidor.com",
-  port = 5432,
-  user = "usuario",
-  password = "contraseña"
-)
-```
-
-> Contacta con el encargado de TI del Sistema para solicitar tu usuario y contraseña para realizar las consultas a la base de datos.
-
-### b. Consulta al esquema `output` (indicadores) {.unnumbered}
-
-``` sql
-SELECT 
-  provincia,
-  anio,
-  valor_indicador AS ratio_experiencia
-FROM output.indicador_ratio_experiencia
-WHERE anio = 2023;
-```
-
-### c. Consulta al esquema `mapas` (polígonos) {.unnumbered}
-
-``` sql
-SELECT 
-  provincia,
-  geom
-FROM mapas.provincias_ecuador;
-```
 
 ## Visualización recomendada
 
@@ -147,16 +106,6 @@ FROM mapas.provincias_ecuador;
 -   Servir como insumo para políticas de fomento a las industrias creativas y culturales.
 -   Identificar áreas con potencial para el desarrollo de corredores culturales o turísticos.
 
-## Mapa provincial
-
-### **Figura 1.** Tasa de empresas de comercio y servicios culturales, 2023 {.unnumbered}
-
-Mapa coroplético del número de empresas de comercio y servicios culturales por cada 100.000 habitantes a nivel provincial.
-
-**Corte:** Anual 2023.
-
-![](alumbrado_piloto.png)
-
 **Fuente:** REEM, INEC (Gráfico temporal)
 
 ## Referencias
@@ -168,19 +117,24 @@ Mapa coroplético del número de empresas de comercio y servicios culturales por
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","anio")
+var_group <- c("provincia","canton")
 
 var_num <- c(
-  "Empresas de comercio y servicios culturales" = "empresa_com_serv_cult",
-  "Población total" = "poblacion")
+  "Empresas de comercio y servicios culturales" = "empresa_com_serv_cult"
+)
 
-operacion <- function(tabla){
-  tabla |>
-    mutate(tasa_empresas_com_serv_cult_100k = empresa_com_serv_cult / poblacion * 100000)
+operacion <- function(tabla, tabla_poblacion){
+
+  tabla %>% 
+    left_join(tabla_poblacion) %>% 
+    mutate(tasa_empresas_com_serv_cult_100k = empresa_com_serv_cult/poblacion*100000) 
 }
 
-salida <- c("Número de empresas de comercio y servicios culturales por cada 100.000 habitantes" =  "tasa_empresas_com_serv_cult_100k")
+salida <- c(
+  "Número de empresas de comercio y servicios culturales por cada 100.000 habitantes" =
+    "tasa_empresas_com_serv_cult_100k"
+)
 
-tipo <- "tasa"
+tipo <- "ratio"
 
 ```

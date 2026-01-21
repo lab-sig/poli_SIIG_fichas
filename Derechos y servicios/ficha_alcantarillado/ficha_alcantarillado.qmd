@@ -1,5 +1,5 @@
 ---
-title: "Porcentaje de personas con acceso a servicio de alcantarillado"
+title: "Porcentaje de viviendas con acceso a servicio de alcantarillado"
 subtitle: "Ficha metodológica"
 author: "Sistema Integrado de Indicadores Geoespaciales"
 format:
@@ -15,10 +15,10 @@ format:
 | Elemento | Descripción |
 |---------------------------------------------|---------------------------|
 | Código del indicador | `I-DS-002` |
-| Nombre del indicador | **Porcentaje de personas con acceso a servicio de alcantarillado** |
+| Nombre del indicador | **Porcentaje de viviendas con acceso a servicio de alcantarillado** |
 | Unidad de medida | Porcentaje (%) |
-| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (diciembre) |
-| Nivel geográfico | Provincial, Cantonal |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (INEC) |
+| Nivel geográfico | Provincial |
 | Año de referencia | 2024 |
 | Periodicidad | Anual |
 | Tipo de indicador | Proporción |
@@ -27,34 +27,38 @@ format:
 
 ## Descripción del indicador
 
-Este indicador mide el porcentaje de personas que residen en viviendas con un sistema de eliminación de excretas conectado a la red pública de alcantarillado, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada diciembre por el Instituto Nacional de Estadística y Censos (INEC).
+Este indicador mide el porcentaje de viviendas (hogares) que reportan contar con un servicio higiénico conectado a la red pública de alcantarillado, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada por el Instituto Nacional de Estadística y Censos (INEC).
 
-> **Fórmula**: $$\text{Porcentaje} = \left( \frac{\text{Total de personas en viviendas con servicio de alcantarillado}}{\text{Población total}} \right) \times 100$$
+
+> **Fórmula**:\
+> $$\text{Porcentaje}=\left(\frac{\text{Viviendas con alcantarillado}}{\text{Total de viviendas}}\right)\times 100$$
+
 
 ## Fuente de información
 
 -   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
 -   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
 -   **Cobertura**: Nacional.
--   **Desagregación**: Provincial, Cantonal.
+-   **Desagregación**: Provincial.
 -   **Acceso**: <https://www.ecuadorencifras.gob.ec>
 
 ## Variables y categorías relevantes
 
 -   **Pregunta**: ¿Con qué tipo de servicio higiénico cuenta el hogar?
--   **Variable categórica**: Provincia, Cantón, Año.
+-   **Variable categórica**: Provincia.
 -   **Valor relevante**: Respuesta categorizada como “excusado y alcantarillado”.
 
 ## Metodología de cálculo
 
-1.  Filtrar los registros válidos de la ENEMDU donde se reporta la variable de servicio higiénico.
-2.  Contar el número de personas en viviendas con servicio de alcantarillado (`n_con_servicio`).
-3.  Calcular el total de personas en la muestra (`n_total`).
-4.  Aplicar la fórmula proporcional multiplicada por 100.
+1. Identificar los registros del hogar/vivienda donde exista información del tipo de servicio higiénico.
+2. Crear una variable binaria:
+   - `alcantarillado = 1` si el hogar reporta “excusado y alcantarillado”,
+   - `alcantarillado = 0` en caso contrario.
+3. Estimar el porcentaje a nivel provincial utilizando el factor de expansión (`fexp`) y el diseño muestral de ENEMDU.
+
 
 ```{r calculo_indicador_alcantarillado, eval=FALSE, message=FALSE, warning=FALSE}
 
-# Cargar librerías necesarias
 library(haven)       # Para importar archivos .dta o .sav
 library(survey)      # Para análisis con diseños muestrales
 library(tidyverse)
@@ -67,7 +71,7 @@ enemdu <- read_dta("data/enemdu_2024.dta")
 enemdu <- enemdu %>%
   mutate(alcantarillado = if_else(vi09 == 1, 1, 0))
 
-# Definir el diseño muestral (el indicador se mide a nivel de personas)
+# Definir el diseño muestral (hipotético: estrato, conglomerado, factor expansión real 'fexp')
 dsgn <- svydesign(
   ids = ~upm,
   strata = ~estrato,
@@ -76,9 +80,22 @@ dsgn <- svydesign(
   nest = TRUE
 )
 
-# Calcular la proporción de personas en viviendas con alcantarillado
-indicador_alcantarillado <- svymean(~alcantarillado, design = dsgn, na.rm = TRUE)
-confint(indicador_alcantarillado)
+# Calcular el indicador a nivel provincial (recomendado)
+indicador_alcantarillado <- svyby(
+  ~alcantarillado,
+  by     = ~provincia,
+  design = dsgn,
+  FUN    = svymean,
+  na.rm  = TRUE
+)
+
+# Convertir a porcentaje
+indicador_alcantarillado <- indicador_alcantarillado %>%
+  as.data.frame() %>%
+  mutate(pct_alcantarillado = alcantarillado * 100)
+
+indicador_alcantarillado
+
 ```
 
 > La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
@@ -115,7 +132,8 @@ confint(indicador_alcantarillado)
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)
-```{r}
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
 var_group <- c("provincia")
 
 var_num <- c("Porcentaje de hogares que tienen acceso a alcantarillado" = "alcantarillado",

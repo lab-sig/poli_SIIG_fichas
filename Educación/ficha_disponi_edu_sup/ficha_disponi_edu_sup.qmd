@@ -113,7 +113,7 @@ datos_indicador
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","anio")
+var_group <- c("provincia","canton")
 
 var_num <- c(
   "Instituciones de educación superior (IES)" = "ies",

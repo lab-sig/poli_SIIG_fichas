@@ -105,7 +105,7 @@ datos_indicador
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","anio")
+var_group <- c("provincia")
 
 var_num <- c(
   "Personas mayores a 15 años con producto financiero" = "personas_pf_15mas"
@@ -115,7 +115,7 @@ operacion <- function(tabla){
   tabla
 }
 
-salida <- c("Número de personas mayores a 15 años con algún producto financiero" = "Personas mayores a 15 años con producto financiero")
+salida <- c("Número de personas mayores a 15 años con algún producto financiero" = "personas_pf_15mas")
 
 tipo <- "numero"
 

@@ -21,13 +21,13 @@ format:
 | Nivel geográfico | Provincial, Cantonal |
 | Año de referencia | 2023 |
 | Periodicidad | Anual |
-| Tipo de indicador | Tasa |
+| Tipo de indicador | Ratio |
 | Tipo de dato | Decimal |
 | Valor por defecto | 0 |
 
 ## Descripción del indicador
 
-Este indicador mide la densidad de empresas dedicadas a la venta al por menor de productos alimenticios, bebidas y tabaco, en relación con la población de un territorio. Refleja el acceso de la población a puntos de venta de alimentos en diferentes escalas (desde tiendas pequeñas hasta supermercados y mercados), a partir de los registros administrativos del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+Este indicador mide la densidad de empresas dedicadas a la venta al por menor de productos alimenticios, bebidas y tabaco, en relación con la población de un territorio, a partir de los registros administrativos del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
 
 > **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de comercios de alimentos al por menor}}{\text{Población total}} \right) \times 100.000$$
 
@@ -96,48 +96,6 @@ datos_indicador
 
 > La sintaxis presentada es un ejemplo referencial del cálculo. El REEM es un registro estadístico y no requiere de un diseño muestral complejo.
 
-## Consultas y sintaxis
-
-A continuación se presenta un ejemplo de consulta a una base de datos PostgreSQL para recuperar los datos del indicador y los polígonos necesarios:
-
-### a. Conexión a la base de datos {.unnumbered}
-
-``` r
-library(DBI)
-library(RPostgres)
-
-con <- dbConnect(
-  Postgres(),
-  dbname = "nombre_bd",
-  host = "host.servidor.com",
-  port = 5432,
-  user = "usuario",
-  password = "contraseña"
-)
-```
-
-> Contacta con el encargado de TI del Sistema para solicitar tu usuario y contraseña para realizar las consultas a la base de datos.
-
-### b. Consulta al esquema `output` (indicadores) {.unnumbered}
-
-``` sql
-SELECT 
-  provincia,
-  anio,
-  valor_indicador AS ratio_experiencia
-FROM output.indicador_ratio_experiencia
-WHERE anio = 2023;
-```
-
-### c. Consulta al esquema `mapas` (polígonos) {.unnumbered}
-
-``` sql
-SELECT 
-  provincia,
-  geom
-FROM mapas.provincias_ecuador;
-```
-
 ## Visualización recomendada
 
 -   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
@@ -156,18 +114,6 @@ FROM mapas.provincias_ecuador;
 -   Servir como insumo para estudios de seguridad alimentaria y "desiertos alimentarios".
 -   Identificar la concentración de la actividad comercial minorista de alimentos.
 
-## Mapa provincial
-
-### **Figura 1.** Tasa de comercios de alimentos al por menor, 2023 {.unnumbered}
-
-Mapa coroplético del número de comercios de alimentos al por menor por cada 100.000 habitantes a nivel provincial.
-
-**Corte:** Anual 2023.
-
-![](alumbrado_piloto.png)
-
-**Fuente:** REEM, INEC (Gráfico temporal)
-
 ## Referencias
 
 -   Instituto Nacional de Estadística y Censos (INEC). (2023). Registro Estadístico de Empresas (REEM). <https://www.ecuadorencifras.gob.ec/directoriodeempresas/>
@@ -177,18 +123,24 @@ Mapa coroplético del número de comercios de alimentos al por menor por cada 10
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","anio")
+var_group <- c("provincia","canton")
 
 var_num <- c(
-  "Comercios de alimentos al por menor" = "com_alimentos_menor",
-  "Población total" = "poblacion")
+  "Comercios de alimentos al por menor" = "com_alimentos_menor"
+)
 
-operacion <- function(tabla){
-  tabla |>
-    mutate(tasa_com_alimentos_menor_100k = com_alimentos_menor / poblacion * 100000)
+operacion <- function(tabla, tabla_poblacion){
+  
+  tabla %>% 
+    left_join(tabla_poblacion) %>% 
+    mutate(tasa_com_alimentos_menor_100k = com_alimentos_menor/poblacion*100000) 
 }
 
-salida <- c("Número de comercios de alimentos al por menor por cada 100.000 habitantes" =  "tasa_com_alimentos_menor_100k")
+salida <- c(
+  "Número de comercios de alimentos al por menor por cada 100.000 habitantes" =
+    "tasa_com_alimentos_menor_100k"
+)
 
-tipo <- "tasa"
+tipo <- "ratio"
+
 ```

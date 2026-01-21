@@ -1,5 +1,5 @@
 ---
-title: "Porcentaje de personas con acceso a agua por red pública"
+title: "Porcentaje de viviendas con acceso a agua por red pública"
 subtitle: "Ficha metodológica"
 author: "Sistema Integrado de Indicadores Geoespaciales"
 format:
@@ -15,10 +15,10 @@ format:
 | Elemento | Descripción |
 |---------------------------------------------|---------------------------|
 | Código del indicador | `I-DS-001` |
-| Nombre del indicador | **Porcentaje de personas con acceso a agua por red pública** |
+| Nombre del indicador | **Porcentaje de viviendas con acceso a agua por red pública** |
 | Unidad de medida | Porcentaje (%) |
-| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (diciembre) |
-| Nivel geográfico | Provincial, Cantonal |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (INEC) |
+| Nivel geográfico | Provincial |
 | Año de referencia | 2024 |
 | Periodicidad | Anual |
 | Tipo de indicador | Proporción |
@@ -27,35 +27,39 @@ format:
 
 ## Descripción del indicador
 
-Este indicador mide el porcentaje de personas que residen en viviendas que cuentan con servicio de agua proveniente de la red pública, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada diciembre por el Instituto Nacional de Estadística y Censos (INEC).
+Este indicador mide el porcentaje de viviendas (hogares) que reportan que la principal fuente de agua del hogar proviene de la red pública, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada por el Instituto Nacional de Estadística y Censos (INEC).
+
 
 > **Fórmula**:\
-> $$\text{Porcentaje} = \left( \frac{\text{Total de personas en viviendas con acceso a agua por red pública}}{\text{Población total}} \right) \times 100$$
+> $$\text{Porcentaje}=\left(\frac{\text{Viviendas con agua por red pública}}{\text{Total de viviendas}}\right)\times 100$$
+
+
 
 ## Fuente de información
 
 -   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
 -   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
 -   **Cobertura**: Nacional.
--   **Desagregación**: Provincial, Cantonal.
+-   **Desagregación**: Provincial.
 -   **Acceso**: <https://www.ecuadorencifras.gob.ec>
 
 ## Variables y categorías relevantes
 
 -   **Pregunta**: ¿De dónde obtiene el agua principalmente este hogar?
--   **Variable categórica**: Provincia, Cantón, Año.
+-   **Variable categórica**: Provincia.
 -   **Valor relevante**: Respuesta categorizada como “red pública”.
 
 ## Metodología de cálculo
 
-1.  Filtrar los registros válidos de la ENEMDU donde se reporta la variable de acceso a agua.
-2.  Contar el número de personas en viviendas con acceso a agua por red pública (n_con_servicio).
-3.  Calcular el total de personas en la muestra (n_total).
-4.  Aplicar la fórmula proporcional multiplicada por 100.
+1. Identificar los registros del hogar/vivienda donde exista información de la fuente principal de agua.
+2. Crear una variable binaria:
+   - `agua_publica = 1` si el hogar reporta “red pública”,
+   - `agua_publica = 0` en caso contrario.
+3. Estimar el porcentaje a nivel provincial utilizando el factor de expansión (`fexp`) y el diseño muestral de ENEMDU.
+
 
 ```{r calculo_indicador_agua, eval=FALSE, message=FALSE, warning=FALSE}
 
-# Cargar librerías necesarias
 library(haven)       # Para importar archivos .dta o .sav
 library(survey)      # Para análisis con diseños muestrales
 library(tidyverse)
@@ -63,12 +67,12 @@ library(tidyverse)
 # Leer la base de ENEMDU (formato .dta)
 enemdu <- read_dta("data/enemdu_2024.dta")
 
-# Variable de agua por red pública: 'vi10'
-# Crear variable binaria: 1 si la vivienda tiene acceso, 0 si no
+# Variable de fuente de agua: 'vi10'
+# Crear variable binaria: 1 si el hogar tiene agua por red pública, 0 si no
 enemdu <- enemdu %>%
-  mutate(agua_red_publica = if_else(vi10 == 1, 1, 0))
+  mutate(agua_publica = if_else(vi10 == 1, 1, 0))
 
-# Definir el diseño muestral (el indicador se mide a nivel de personas)
+# Definir el diseño muestral (hipotético: estrato, conglomerado, factor expansión real 'fexp')
 dsgn <- svydesign(
   ids = ~upm,
   strata = ~estrato,
@@ -77,9 +81,22 @@ dsgn <- svydesign(
   nest = TRUE
 )
 
-# Calcular la proporción de personas en viviendas con agua por red pública
-indicador_agua <- svymean(~agua_red_publica, design = dsgn, na.rm = TRUE)
-confint(indicador_agua)
+# Calcular el indicador a nivel provincial (recomendado)
+indicador_agua <- svyby(
+  ~agua_publica,
+  by     = ~provincia,
+  design = dsgn,
+  FUN    = svymean,
+  na.rm  = TRUE
+)
+
+# Convertir a porcentaje
+indicador_agua <- indicador_agua %>%
+  as.data.frame() %>%
+  mutate(pct_agua_publica = agua_publica * 100)
+
+indicador_agua
+
 ```
 
 > La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
@@ -116,20 +133,21 @@ confint(indicador_agua)
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-```{r}
 var_group <- c("provincia")
 
 var_num <- c("Porcentaje de hogares que tienen acceso a agua pública" = "agua_publica",
              "Total hogares" = "hogares")
 
 operacion <- function(tabla){
-  tabla |> 
-    mutate(agua_publica = agua_publica/hogares) |> 
-    ungroup() 
+  tabla |>
+    mutate(agua_publica = agua_publica/hogares) |>
+    ungroup()
 }
 
 salida <- c("Porcentaje de hogares que tienen acceso a agua pública" = "agua_publica")
 
 tipo <- "porcentaje"
+
 ```

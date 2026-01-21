@@ -17,8 +17,8 @@ format:
 | Código del indicador | `I-DS-009` |
 | Nombre del indicador | **Porcentaje de viviendas con servicio público de recolección de basura** |
 | Unidad de medida | Porcentaje (%) |
-| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (diciembre) |
-| Nivel geográfico | Provincial, Cantonal |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (INEC) |
+| Nivel geográfico | Provincial |
 | Año de referencia | 2024 |
 | Periodicidad | Anual |
 | Tipo de indicador | Proporción |
@@ -27,35 +27,37 @@ format:
 
 ## Descripción del indicador
 
-Este indicador mide el porcentaje de viviendas que utilizan el servicio municipal como principal medio para la eliminación de su basura, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada diciembre por el Instituto Nacional de Estadística y Censos (INEC).
+Este indicador mide el porcentaje de viviendas que utilizan el servicio municipal como principal medio para la eliminación de su basura, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada por el Instituto Nacional de Estadística y Censos (INEC).
 
 > **Fórmula**: 
-> $$\text{Porcentaje} = \left( \frac{\text{Total de viviendas con servicio municipal de recolección de basura}}{\text{Total de viviendas}} \right) \times 100$$
+> $$\text{Porcentaje}=\left(\frac{\text{Viviendas con servicio público de recolección de basura}}{\text{Total de viviendas}}\right)\times 100$$
+
 
 ## Fuente de información
 
 -   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
 -   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
 -   **Cobertura**: Nacional.
--   **Desagregación**: Provincial, Cantonal.
+-   **Desagregación**: Provincial.
 -   **Acceso**: <https://www.ecuadorencifras.gob.ec>
 
 ## Variables y categorías relevantes
 
 -   **Pregunta**: ¿Cómo elimina este hogar la mayor parte de la basura?
--   **Variable categórica**: Provincia, Cantón, Año.
+-   **Variable categórica**: Provincia.
 -   **Valor relevante**: Respuesta categorizada como “servicio municipal”.
 
 ## Metodología de cálculo
 
-1.  Filtrar los registros válidos de la ENEMDU donde se reporta la variable de eliminación de basura.
-2.  Contar el número de viviendas que utilizan el servicio municipal (`n_con_servicio`).
-3.  Calcular el total de viviendas en la muestra (`n_total`).
-4.  Aplicar la fórmula proporcional multiplicada por 100.
+1. Identificar los registros del hogar/vivienda donde exista información sobre la eliminación de basura.
+2. Crear una variable binaria:
+   - `recoleccion_publica = 1` si el hogar reporta “servicio municipal”,
+   - `recoleccion_publica = 0` en caso contrario.
+3. Estimar el porcentaje a nivel provincial utilizando el factor de expansión (`fexp`) y el diseño muestral de ENEMDU.
+
 
 ```{r calculo_indicador_basura, eval=FALSE, message=FALSE, warning=FALSE}
 
-# Cargar librerías necesarias
 library(haven)       # Para importar archivos .dta o .sav
 library(survey)      # Para análisis con diseños muestrales
 library(tidyverse)
@@ -68,7 +70,7 @@ enemdu <- read_dta("data/enemdu_2024.dta")
 enemdu <- enemdu %>%
   mutate(recoleccion_publica = if_else(vi13 == 2, 1, 0))
 
-# Definir el diseño muestral (el indicador se mide a nivel de personas)
+# Definir el diseño muestral (hipotético: estrato, conglomerado, factor expansión real 'fexp')
 dsgn <- svydesign(
   ids = ~upm,
   strata = ~estrato,
@@ -77,9 +79,22 @@ dsgn <- svydesign(
   nest = TRUE
 )
 
-# Calcular la proporción de viviendas con servicio público de recolección
-indicador_basura <- svymean(~recoleccion_publica, design = dsgn, na.rm = TRUE)
-confint(indicador_basura)
+# Calcular el indicador a nivel provincial (recomendado)
+indicador_basura <- svyby(
+  ~recoleccion_publica,
+  by     = ~provincia,
+  design = dsgn,
+  FUN    = svymean,
+  na.rm  = TRUE
+)
+
+# Convertir a porcentaje
+indicador_basura <- indicador_basura %>%
+  as.data.frame() %>%
+  mutate(pct_recoleccion_publica = recoleccion_publica * 100)
+
+indicador_basura
+
 ```
 
 > La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
@@ -118,7 +133,9 @@ confint(indicador_basura)
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)
-```{r}
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
 var_group <- c("provincia")
 
 var_num <- c("Porcentaje de hogares que tienen acceso a recolección pública de basura" = "basura_publica",

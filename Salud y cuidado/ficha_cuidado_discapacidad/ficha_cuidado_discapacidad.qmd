@@ -109,15 +109,13 @@ datos_indicador
 ![](images/logo_siig.png)
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c( "canton")
+var_group <- c("canton")
 
 var_num <- c("Centros de atención para personas con discapacidad" = "centro_mies_discapacidad")
 
-operacion <- function(tabla){
-  tabla |> 
-    mutate(centro_mies_discapacidad = centro_mies_discapacidad
-           # /poblacion*100000
-           ) 
+operacion <- function(tabla, tabla_poblacion){
+  tabla |>
+    mutate(centro_mies_discapacidad = centro_mies_discapacidad/poblacion*100000) 
 }
 
 salida <- c("Centros de atención para personas con discapacidad" = "centro_mies_discapacidad")

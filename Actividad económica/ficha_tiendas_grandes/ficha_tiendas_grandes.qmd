@@ -21,13 +21,13 @@ format:
 | Nivel geográfico | Provincial, Cantonal |
 | Año de referencia | 2023 |
 | Periodicidad | Anual |
-| Tipo de indicador | Tasa |
+| Tipo de indicador | Ratio |
 | Tipo de dato | Decimal |
 | Valor por defecto | 0 |
 
 ## Descripción del indicador
 
-Este indicador mide la densidad de empresas dedicadas a la venta al por mayor de productos alimenticios, bebidas y tabaco, en relación con la población de un territorio. Refleja la importancia del canal mayorista en la distribución de alimentos y permite identificar diferencias territoriales en la estructura comercial, a partir de los registros administrativos del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
+Este indicador mide la densidad de empresas dedicadas a la venta al por mayor de productos alimenticios, bebidas y tabaco, en relación con la población de un territorio, a partir de los registros administrativos del Registro Estadístico de Empresas (REEM) y las proyecciones poblacionales del INEC.
 
 > **Fórmula**: $$\text{Tasa} = \left( \frac{\text{Número de comercios de alimentos al por mayor}}{\text{Población total}} \right) \times 100.000$$
 
@@ -139,19 +139,24 @@ datos_indicador
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia","canton","anio")
+var_group <- c("provincia","canton")
 
 var_num <- c(
-  "Comercios de alimentos al por mayor" = "com_alimentos_mayor",
-  "Población total" = "poblacion")
+  "Comercios de alimentos al por mayor" = "com_alimentos_mayor"
+)
 
-operacion <- function(tabla){
-  tabla |>
-    mutate(tasa_com_alimentos_mayor_100k = com_alimentos_mayor / poblacion * 100000)
+operacion <- function(tabla, tabla_poblacion){
+
+  tabla %>% 
+    left_join(tabla_poblacion) %>% 
+    mutate(tasa_com_alimentos_mayor_100k = com_alimentos_mayor/poblacion*100000) 
 }
 
-salida <- c("Número de comercios de alimentos al por mayor por cada 100.000 habitantes" =  "tasa_com_alimentos_mayor_100k")
+salida <- c(
+  "Número de comercios de alimentos al por mayor por cada 100.000 habitantes" =
+    "tasa_com_alimentos_mayor_100k"
+)
 
-tipo <- "tasa"
+tipo <- "ratio"
 
 ```

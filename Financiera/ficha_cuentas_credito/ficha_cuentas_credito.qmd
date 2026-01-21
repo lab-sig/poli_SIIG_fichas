@@ -120,7 +120,7 @@ operacion <- function(tabla){
   tabla
 }
 
-salida <- c("Tasa de Cuentas de Crédito por cada 10.000 habitantes (15+ años)" = "Cuentas de crédito por 10.000 (15+)")
+salida <- c("Tasa de Cuentas de Crédito por cada 10.000 habitantes (15+ años)" = "tasa_cuentas_credito_10k_adultos")
 
 tipo <- "numero"
 
