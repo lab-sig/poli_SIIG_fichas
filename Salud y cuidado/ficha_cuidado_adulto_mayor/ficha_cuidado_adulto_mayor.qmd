@@ -109,16 +109,17 @@ datos_indicador
 ![](images/logo_siig.png)
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("canton")
+var_group <- c("provincia", "canton")
 
 var_num <- c("Centros de atención para adultos mayores" = "centro_mies_adultos_mayores")
 
 operacion <- function(tabla, tabla_poblacion){
-  tabla |>
-    mutate(centro_mies_adultos_mayores = centro_mies_adultos_mayores/poblacion*100000) 
+  tabla %>%
+    left_join(tabla_poblacion) %>% 
+    mutate(tasa_mies_adultos_mayores = centro_mies_adultos_mayores/poblacion*100000) 
 }
 
-salida <- c("Número de centros de atención al adulto mayor por cada 100.000 habitantes" = "centro_mies_adultos_mayores")
+salida <- c("Centros de atención al adulto mayor por cada 100.000 habitantes" = "tasa_mies_adultos_mayores")
 
 tipo <- "numero"
 

@@ -134,18 +134,22 @@ indicador_alumbrado
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia")
+var_group <- c("provincia", "sexo", "lee_escribe", "nivel_instruccion")
 
-var_num <- c("Porcentaje de hogares que tienen acceso a alumbrado público" = "alumbrado_publico",
-             "Total hogares" = "hogares")
+var_num <- c(
+  "Hogares con acceso a alumbrado público" = "alumbrado_publico",
+  "Total hogares" = "hogares"
+)
 
 operacion <- function(tabla){
   tabla |> 
-    mutate(alumbrado_publico = alumbrado_publico/hogares) |> 
+    mutate(pct_alumbrado_publico = alumbrado_publico / hogares) |> 
     ungroup() 
 }
 
-salida <- c("Porcentaje de hogares que tienen acceso a alumbrado público" = "alumbrado_publico")
+salida <- c(
+  "Porcentaje de hogares que tienen acceso a alumbrado público" = "pct_alumbrado_publico"
+)
 
 tipo <- "porcentaje"
 ```

@@ -1,0 +1,194 @@
+---
+title: "Intensidad de la Inversión Pública respecto al Valor Agregado Bruto"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento             | Descripción                              |
+|----------------------|------------------------------------------|
+| Código del indicador |                                |
+| Nombre del indicador |  |
+| Unidad de medida     |                            |
+| Fuente               |   |
+| Nivel geográfico     |                      |
+| Año de referencia    |                                      |
+| Periodicidad         |                                     |
+| Tipo de indicador    |                                |
+| Tipo de dato         |                                   |
+| Valor por defecto    |                                         |
+
+## Descripción del indicador
+
+Este indicador mide la relación entre la inversión pública ejecutada en un territorio y su Valor Agregado Bruto (VAB) provincial, a partir de la información administrativa del Plan Anual de Inversiones (Senplades) y las Cuentas Regionales del Banco Central del Ecuador.
+
+> **Fórmula**:
+> $$\text{Intensidad de Inversión} = \left( \frac{\text{Inversión Pública Provincial (USD)}}{\text{Valor Agregado Bruto Provincial (USD)}} \right) \times 100$$
+
+
+## Fuente de información
+
+-   **Nombre**: Plan Anual de Inversiones (PAI) - Cuentas Regionales.
+-   **Institución responsable**: Secretaría Nacional de Planificación (Senplades) y Banco Central del Ecuador (BCE).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**:
+    - [https://www.planificacion.gob.ec/](https://www.planificacion.gob.ec/)
+    - [https://www.bce.fin.ec/](https://www.bce.fin.ec/)
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: 
+-   **Valor relevante**: El valor de `inversion_publica_usd` (inversión pública en dólares) y `vab_provincial_usd` (Valor Agregado Bruto en dólares).
+
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos de inversión pública por provincia de los registros administrativos de Senplades para el año fiscal de interés. Convertir de miles de dólares a dólares.
+2.  Obtener el Valor Agregado Bruto provincial de las Cuentas Regionales del Banco Central del Ecuador. Convertir de miles de millones de dólares a dólares.
+3.  Calcular la suma de `inversion_publica_usd` y `vab_provincial_usd` para cada provincia.
+4.  Aplicar la fórmula de la intensidad para cada territorio y multiplicar el resultado por 100.
+
+```{r calculo-proporcion-ingreso, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+senplades_inversion <- read_csv("data/inversion_publica_senplades_2021.csv")
+bce_vab <- read_csv("data/vab_provincial_bce_2021.csv")
+
+# 1. Normalizar inversión de miles USD a USD
+inversion_usd <- senplades_inversion %>%
+  mutate(
+    inversion_publica_usd = inversion_publica_miles * 1000
+  ) %>%
+  select(provincia, inversion_publica_usd)
+
+# 2. Normalizar VAB de miles de millones USD a USD
+vab_usd <- bce_vab %>%
+  mutate(
+    vab_provincial_usd = vab_miles_millones * 1000000000
+  ) %>%
+  select(provincia, vab_provincial_usd)
+
+# 3. Unir bases y calcular indicador
+datos_indicador <- inversion_usd %>%
+  left_join(vab_usd, by = "provincia") %>%
+  mutate(
+    intensidad_inversion = (inversion_publica_usd / vab_provincial_usd) * 100
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos de Senplades y BCE son registros administrativos y no requieren de un diseño muestral complejo para el análisis.
+
+
+## Consultas y sintaxis
+
+A continuación se presenta un ejemplo de consulta a una base de datos PostgreSQL para recuperar los datos del indicador y los polígonos necesarios:
+
+### a. Conexión a la base de datos {.unnumbered}
+
+``` r
+library(DBI)
+library(RPostgres)
+
+con <- dbConnect(
+  Postgres(),
+  dbname = "nombre_bd",
+  host = "host.servidor.com",
+  port = 5432,
+  user = "usuario",
+  password = "contraseña"
+)
+```
+
+> Contacta con el encargado de TI del Sistema para solicitar tu usuario y contraseña para realizar las consultas a la base de datos.
+
+### b. Consulta al esquema `output` (indicadores) {.unnumbered}
+
+``` sql
+SELECT
+  anio,
+  provincia,
+  valor_indicador AS intensidad_inversion
+FROM output.indicadores
+WHERE codigo = 'I-AE-009'
+  AND anio = 2021;
+```
+
+### c. Consulta al esquema `mapas` (polígonos) {.unnumbered}
+
+``` sql
+SELECT 
+  provincia,
+  geom
+FROM mapas.provincias_ecuador;
+```
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial para mostrar la distribución territorial de la intensidad de inversión pública.
+-   **Gráfico de barras horizontales** con provincias ordenadas por intensidad de inversión.
+-   **Tabla de datos** con el monto de inversión, VAB y la intensidad calculada por provincia.
+
+## Limitaciones
+
+-   El indicador depende de registros administrativos, que pueden presentar rezagos o inconsistencias en la actualización.
+-   La asignación geográfica se basa en la ubicación del proyecto; proyectos de alcance nacional pueden estar subasignados territorialmente.
+-   Discrepancias temporales entre el cierre fiscal de Senplades y el corte de cuentas del BCE pueden afectar la consistencia temporal.
+
+
+## Usos del indicador
+
+-   Analizar la distribución territorial de la inversión pública en relación con el tamaño económico de las provincias.
+-   Servir como insumo para análisis de equidad territorial en la asignación del gasto de capital.
+-   Identificar provincias donde la inversión pública representa una proporción significativa de su economía.
+
+## Mapa provincial
+
+### **Figura 1.** Intensidad de la Inversión Pública (% del VAB) por provincia, 2021 {.unnumbered}
+
+Mapa coroplético de la relación entre inversión pública y Valor Agregado Bruto a nivel provincial.
+
+**Corte:** Anual 2021.
+
+
+
+**Fuente:** Senplades, BCE (Gráfico temporal)
+
+## Referencias
+
+-   Secretaría Nacional de Planificación. (2021). Plan Anual de Inversiones. [https://www.planificacion.gob.ec/](https://www.planificacion.gob.ec/)
+-   Banco Central del Ecuador. (2021). Cuentas Regionales. [https://www.bce.fin.ec/](https://www.bce.fin.ec/)
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("anio","provincia")
+
+var_num <- c("Ejecutado de la Inversión" = "ejecutado_inversion", "VAB Nominal"= "vabnominal")
+
+operacion <- function(tabla){
+  tabla %>% 
+    mutate(porcentaje_vab = (ejecutado_inversion/vabnominal)*100)
+}
+
+salida <- c("Porcenaje inversion sobre el VAB" = "porcentaje_vab")
+
+tipo_indicador <- "porcentaje"
+
+```

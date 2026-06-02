@@ -109,16 +109,17 @@ datos_indicador
 ![](images/logo_siig.png)
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("canton")
+var_group <- c("provincia", "canton")
 
 var_num <- c("Centros públicos de atención para niños/as" = "centro_mies_ninos")
 
 operacion <- function(tabla, tabla_poblacion){
-  tabla |>
-    mutate(centro_mies_ninos = centro_mies_ninos/poblacion*100000)  
+  tabla %>% 
+      left_join(tabla_poblacion) %>% 
+      mutate(tasa_mies_ninos = centro_mies_ninos/poblacion*100000)  
 }
 
-salida <- c("Centros públicos de atención para niños/as" = "centro_mies_ninos")
+salida <- c("Centros públicos de atención para niños/as por cada 10.000 hab." = "tasa_mies_ninos")
 
 tipo <- "numero"
 

@@ -135,18 +135,22 @@ indicador_agua
 ![](images/logo_siig.png)
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia")
+var_group <- c("provincia", "sexo", "lee_escribe", "nivel_instruccion")
 
-var_num <- c("Porcentaje de hogares que tienen acceso a agua pública" = "agua_publica",
-             "Total hogares" = "hogares")
+var_num <- c(
+  "Hogares con acceso a agua pública" = "agua_publica",
+  "Total hogares" = "hogares"
+)
 
 operacion <- function(tabla){
   tabla |>
-    mutate(agua_publica = agua_publica/hogares) |>
+    mutate(pct_agua_publica = agua_publica / hogares) |>
     ungroup()
 }
 
-salida <- c("Porcentaje de hogares que tienen acceso a agua pública" = "agua_publica")
+salida <- c(
+  "Porcentaje de hogares que tienen acceso a agua pública" = "pct_agua_publica"
+)
 
 tipo <- "porcentaje"
 

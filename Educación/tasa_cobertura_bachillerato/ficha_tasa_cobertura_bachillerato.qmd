@@ -1,0 +1,141 @@
+---
+title: "Tasa de cobertura en bachillerato"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|---------------------------------------------|---------------------------|
+| Código del indicador | `I-ED-011` |
+| Nombre del indicador | **Tasa de cobertura en bachillerato** |
+| Unidad de medida | Razón (decimal) |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo |
+| Nivel geográfico | Provincial |
+| Año de referencia | 2024 |
+| Periodicidad | Anual |
+| Tipo de indicador | Razón |
+| Tipo de dato | Decimal |
+| Valor por defecto | 9999 |
+
+## Descripción del indicador
+
+Este indicador representa la relación entre el número de estudiantes en edad de bachillerato y la población total en edad de bachillerato, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada cada mes por el Instituto Nacional de Estadística y Censos (INEC).
+
+> Nota: La edad oficial de bachillerato se considera de 15 a 17 años.
+
+> **Fórmula**:\
+> $$ \text{Tasa de cobertura en bachillerato} = \left( \frac{\text{Número de estudiantes de 15 a 17 años que asisten a bachillerato}}{\text{Población total de 15 a 17 años}} \right) $$
+
+## Fuente de información
+
+-   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial.
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: ¿Asiste actualmente a clases?
+-   **Variable categórica**: Provincia.
+-   **Valor relevante**: Respuesta categorizada como “Sí, asiste a clases”.
+
+## Metodología de cálculo
+
+1.  Filtrar los registros válidos de la ENEMDU para la población de 15 a 17 años.\
+2.  Contar el número de personas de 15 a 17 años que asisten a clases y cuyo último nivel aprobado es "Secundaria" (`n_estudiantes`).\
+3.  Calcular el total de personas de 15 a 17 años (`n_total`).\
+4.  Dividir `n_estudiantes / n_total` para obtener la razón.
+
+```{r calculo_indicador_cobertura_bachillerato, eval=FALSE, message=FALSE, warning=FALSE}
+
+# Cargar librerías necesarias
+library(haven)     # Importar .dta o .sav
+library(survey)    # Diseños muestrales
+library(tidyverse)
+
+# Leer la base ENEMDU PERSONAS (formato .dta) - corte mensual
+enemdu <- read_dta("data/enemdu_persona_2024_04.dta")
+
+# Variables: p07 (asiste a clases: 1=Sí, 2=No), p03 (edad), p10a (último nivel aprobado: 6=Secundaria)
+enemdu <- enemdu %>%
+  mutate(
+    edad_bachi = if_else(p03 >= 15 & p03 <= 17, 1L, 0L, missing = 0L),
+    estudiante = if_else(p07 == 1 & p10a == 6 & p03 >= 15 & p03 <= 17, 1, 0, missing = NA_real_)
+  )
+
+# Definir el diseño muestral (estrato, UPM, factor de expansión de PERSONAS)
+dsgn <- svydesign(
+  ids     = ~upm,
+  strata  = ~estrato,
+  weights = ~fexp,
+  data    = enemdu,
+  nest    = TRUE
+)
+
+# Tasa de cobertura de bachillerato: proporción de "estudiante" en 15–17
+tasa_cobertura_bachillerato <- svymean(~estudiante, subset(dsgn, edad_bachi == 1), na.rm = TRUE)
+tasa_cobertura_bachillerato
+confint(tasa_cobertura_bachillerato)
+```
+
+> La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Serie de tiempo** mensual si se realiza seguimiento.
+
+## Limitaciones
+
+-   El dato es autodeclarado; puede haber sesgos o errores de recuerdo.
+-   Tamaños muestrales mensuales pueden ser reducidos para algunos cantones.
+-   Cambios metodológicos o de cuestionario pueden afectar comparabilidad histórica.
+
+> **Nota sobre comparabilidad histórica:** Según el INEC, se deben tener en cuenta las siguientes consideraciones metodológicas al comparar datos de la ENEMDU a lo largo del tiempo:
+>
+> -   **Año 2018:** Se realizó un recálculo de los factores de expansión para este año con el fin de garantizar la comparabilidad de la serie con la metodología vigente.
+> -   **Año 2020:** No se generó una base de datos anual. Entre abril y agosto, la recolección de datos fue telefónica debido a la pandemia, lo que la hace metodológicamente incompatible con la agregación anual de la muestra.
+> -   **Años 2019, 2021 y 2022:** Las bases de datos anuales para estos años son metodológicamente consistentes y comparables entre sí y con la metodología actual.
+
+## Usos del indicador
+
+-   Evaluar la capacidad del sistema educativo para retener a los estudiantes en el nivel secundario.
+-   Identificar y focalizar recursos en las zonas geográficas con menor cobertura de bachillerato.
+-   Monitorear el progreso hacia objetivos de desarrollo relacionados con la educación de los jóvenes.
+
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <https://www.ecuadorencifras.gob.ec>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia", "sexo", "nivel_instruccion", "lee_escribe", "asiste_clases")
+
+var_num <- c("Estudiantes 15-17 en bachillerato" = "estudiante_bachi",
+             "Población 15-17"                  = "pob_15_17")
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(tasa_cobertura_bachillerato = estudiante_bachi/pob_15_17)
+}
+
+salida <- c("Tasa de cobertura en bachillerato" = "tasa_cobertura_bachillerato")
+
+tipo <- "razon"
+
+```

@@ -1,0 +1,123 @@
+---
+title: "Estimación y Proyección Poblacional"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento             | Descripción                              |
+|----------------------|------------------------------------------|
+| Código del indicador | `I-PO-001`                               |
+| Nombre del indicador | **Estimación y Proyección Poblacional**  |
+| Unidad de medida     | Número de personas                       |
+| Fuente               | INEC - Estimaciones y Proyecciones de Poblacion, Revision 2024        |
+| Nivel geográfico     | Provincial, Cantonal                     |
+| Año de referencia    | 2024                                     |
+| Periodicidad         | Anual                                    |
+| Tipo de indicador    | Absoluto                                 |
+| Tipo de dato         | Entero                                   |
+| Valor por defecto    | 0                                        |
+
+## Descripción del indicador
+
+Este indicador mide la proporción de ingresos declarados por las sociedades en un territorio específico, en relación con el total nacional, a partir de la información administrativa del Servicio de Rentas Internas (SRI).
+
+> **Fórmula**:
+> $$\text{Población} = \text{Número proyectado de habitantes para un territorio y año específico}$$
+
+## Fuente de información
+
+-   **Nombre**: Estimaciones y Proyecciones de Poblacion, Revision 2024.
+-   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Nacional, Provincial, Cantonal y Área de residencia (urbano/rural).
+-   **Acceso**: <https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el insumo se basa en modelos y conciliaciones demográficas).
+-   **Variable categórica**: Provincia, Cantón, Año.
+-   **Valor relevante**: El valor de la variable `poblacion`, que representa el volumen poblacional estimado o proyectado.
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos de Proyecciones Poblacionales del INEC para el nivel geográfico y período deseado.
+2.  Agrupar la información por provincia, cantón y año.
+3.  Extraer directamente la población total correspondiente a ese cruce de variables territoriales y temporales.
+
+```{r calculo-proporcion-ingreso, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de Proyecciones Poblacionales del INEC
+poblacion_inec <- read_csv("data/INEC_proyecciones_poblacion_2024.dta")
+
+# 1. Calcular el total nacional (denominador)
+total_ingreso_nacional <- sum(sri_ingresos$total_ingresos, na.rm = TRUE)
+
+# Seleccionar y organizar por las variables de grupo indicadas
+datos_indicador <- poblacion_inec %>%
+  group_by(provincia, canton, anio) %>%
+  summarise(
+    poblacion = sum(poblacion, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos del INEC son registros y no requieren de un diseño muestral complejo para el análisis.
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel cantonal o provincial con gradiente de intensidad para visualizar la distribución espacial de la población.
+-   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
+-   **Tabla de datos** con el ingreso agregado por territorio y el número correspondiente.
+
+## Limitaciones
+
+-   El indicador depende de estimaciones y proyecciones basadas en tendencias históricas, que pueden presentar rezagos o inconsistencias frente a fenómenos demográficos atípicos.
+-   No diferencia por características socioeconómicas, de movilidad temporal o población flotante dentro de los territorios.
+-   No refleja directamente la dinámica real de los flujos migratorios internos de corto plazo en el país.
+
+## Usos del indicador
+
+-   Analizar la distribución territorial y la densidad demográfica en el país.
+-   Servir como insumo base para la formulación de políticas públicas, planificación de programas sociales y el cálculo de indicadores per cápita.
+-   Identificar los polos de concentración demográfica del país en términos de volumen poblacional.
+
+
+## Referencias
+
+-   Instituto Nacional de Estadística y Censos (INEC). (2024). Estimaciones y Proyecciones de Poblacion, Revision 2024.
+<https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/>
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia", "canton", "anio")
+
+var_num <- c("Poblacion" = "poblacion")
+
+operacion <- function(tabla){
+  # Sin transformacion adicional; retorna directamente el valor de poblacion por grupo
+  tabla 
+}
+
+salida <- set_names(x = "poblacion", nm = "Poblacion")
+
+tipo <- "numero"
+
+```

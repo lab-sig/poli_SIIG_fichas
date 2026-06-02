@@ -1,0 +1,141 @@
+---
+title: "Ratio de Carreras Vigentes por Bachiller"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|----------------------------------------------|--------------------------|
+| Código del indicador | `I-ED-005` |
+| Nombre del indicador | **Ratio de Carreras Vigentes por Bachiller** |
+| Unidad de medida | Razón (decimal) |
+| Fuente | Oferta Académica de IES (SENESCYT) y Archivo Maestro de Instituciones Educativas (AMIE) |
+| Nivel geográfico | Provincial, Cantonal |
+| Año de referencia | 2021 |
+| Periodicidad | Anual |
+| Tipo de indicador | Razón |
+| Tipo de dato | Decimal |
+| Valor por defecto | NA |
+
+## Descripción del indicador
+
+Este indicador mide la relación entre la oferta académica de educación superior y el flujo anual de bachilleres en un territorio. Se construye relacionando el número de carreras vigentes registradas por la SENESCYT con el número de bachilleres graduados en el mismo período y territorio, según el AMIE del Ministerio de Educación.
+
+> **Fórmula**:
+> $$\text{Ratio} = \left( \frac{\text{Número total de carreras de IES vigentes}}{\text{Número total de bachilleres graduados}} \right)$$
+
+## Fuente de información
+
+-   **Nombre**: Base de datos de oferta académica de las IES y Archivo Maestro de Instituciones Educativas (AMIE).
+-   **Institución responsable**: Secretaría de Educación Superior, Ciencia, Tecnología e Innovación (SENESCYT) y Ministerio de Educación (MINEDUC).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: [https://www.datosabiertos.gob.ec/](https://www.datosabiertos.gob.ec/) y [https://educacion.gob.ec/base-de-datos/](https://educacion.gob.ec/base-de-datos/)
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+- **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Se utilizan dos conteos de registros administrativos para el año y territorio de referencia:
+  - Carreras y programas vigentes de educación superior (SENESCYT).
+  - Estudiantes de 3.° de Bachillerato con situación final “Promovido” (AMIE).
+
+## Metodología de cálculo
+
+1.  A partir de la base de Oferta Académica de SENESCYT, contar el número total de carreras vigentes por cantón y provincia para el año de interés.
+2.  A partir de los registros de estudiantes del AMIE, contar el número total de bachilleres graduados por cantón y provincia.
+3.  Dividir el número de carreras para el número de bachilleres para obtener el ratio.
+
+```{r calculo-ratio-carreras-bachiller, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer las bases de datos de origen
+oferta_academica_ies <- read_csv("data/oferta_academica_ies_2021.csv")
+amie_estudiantes <- read_dta("data/amie_estudiantes_2020-2021.dta")
+
+# 1. Contar el número de carreras por cantón
+carreras_por_canton <- oferta_academica_ies %>%
+  filter(estado_carrera == "Vigente") %>%
+  count(cod_canton, name = "n_carreras_total")
+
+# 2. Contar el número de bachilleres por cantón
+bachilleres_por_canton <- amie_estudiantes %>%
+  filter(curso == "3ro Bachillerato" & descomposicion_matricula == "Promovido") %>%
+  count(cod_canton, name = "n_bachilleres")
+
+# 3. Unir los datos y calcular el ratio
+datos_indicador <- carreras_por_canton %>%
+  full_join(bachilleres_por_canton, by = "cod_canton") %>%
+  mutate(
+    n_carreras_total = replace_na(n_carreras_total, 0),
+    n_bachilleres = replace_na(n_bachilleres, 0),
+    ratio_carreras_bachiller = if_else(n_bachilleres > 0, n_carreras_total / n_bachilleres, 0)
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Ambas fuentes son registros y no requieren de un diseño muestral complejo para el análisis.
+
+
+
+## Visualización recomendada
+
+-   **Mapa coroplético**  a nivel cantonal o provincial para mostrar la relación entre la oferta de carreras y la cohorte de bachilleres.
+-   **Gráfico de barras horizontales** para ordenar y comparar territorios según el ratio.
+-   **Tabla de datos** que detalle el número de carreras vigentes, número de bachilleres y el ratio calculado.
+
+## Limitaciones
+
+-   El indicador se basa en registros administrativos, que pueden presentar inconsistencias o rezagos en la actualización.
+-   No refleja la capacidad real de las carreras (cupos disponibles), que es un factor clave para el acceso.
+-   No considera la movilidad estudiantil, ya que los bachilleres pueden postular a carreras fuera de su territorio de residencia.
+
+## Usos del indicador
+
+-   Analizar la amplitud de la oferta académica superior en relación con la demanda potencial de nuevos bachilleres.
+-   Servir como insumo para políticas de pertinencia y diversificación de la oferta de carreras.
+-   Identificar territorios donde la variedad de opciones de estudio podría ser limitada en comparación con el número de graduados de secundaria.
+
+
+
+## Referencias
+
+-   Secretaría de Educación Superior, Ciencia, Tecnología e Innovación. (2021). Base de datos de oferta académica de las IES. https://www.datosabiertos.gob.ec/
+-   Ministerio de Educación. (2021). Base de datos del Archivo Maestro de Instituciones Educativas (AMIE). https://educacion.gob.ec/base-de-datos/
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("provincia", "canton", "tipo_registro", "poblacion_genero", "grupo_nivel_educacion")
+
+var_num <- c(
+  "Carreras vigentes de IES" = "carreras_vigentes",
+  "Bachilleres" = "n_bachilleres"
+)
+
+operacion <- function(tabla){
+  tabla |>
+    mutate(ratio_carreras_por_bachiller = carreras_vigentes / n_bachilleres)
+}
+
+salida <- c(
+  "Ratio de Carreras Vigentes por Bachiller" = "ratio_carreras_por_bachiller"
+)
+
+tipo <- "razon"
+
+```

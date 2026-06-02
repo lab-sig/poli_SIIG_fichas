@@ -1,0 +1,125 @@
+---
+title: "Proporción de Ingresos de Sociedades"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css 
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento             | Descripción                              |
+|----------------------|------------------------------------------|
+| Código del indicador | `I-AE-007`                               |
+| Nombre del indicador | **Proporción de Ingresos de Sociedades** |
+| Unidad de medida     | Porcentaje (%)                           |
+| Fuente               | Servicio de Rentas Internas (SRI)        |
+| Nivel geográfico     | Provincial, Cantonal                     |
+| Año de referencia    | 2024                                     |
+| Periodicidad         | Anual                                    |
+| Tipo de indicador    | Proporción                               |
+| Tipo de dato         | Decimal                                  |
+| Valor por defecto    | 0                                        |
+
+## Descripción del indicador
+
+Este indicador mide la proporción de ingresos declarados por las sociedades en un territorio específico, en relación con el total nacional, a partir de la información administrativa del Servicio de Rentas Internas (SRI).
+
+> **Fórmula**:
+> $$text{Proporción de ingresos} = \left( \frac{\text{Ingresos de sociedades en el territorio}}{\text{Ingresos de sociedades nacionales}} \right)\times 100$$
+
+## Fuente de información
+
+-   **Nombre**: Estadísticas Multidimensionales - Formulario 101 de Impuesto a la Renta Sociedades.
+-   **Institución responsable**: Servicio de Rentas Internas (SRI).
+-   **Cobertura**: Nacional.
+-   **Desagregación**: Provincial, Cantonal.
+-   **Acceso**: <https://www.sri.gob.ec/estadisticas-sri>
+
+## Variables y categorías relevantes
+
+-   **Pregunta**: No aplica (el indicador se basa en registros administrativos).
+-   **Variable categórica**: Provincia, Cantón, Año.
+-   **Valor relevante**: El valor de `total_ingresos`, que corresponde al total de ingresos declarados por las sociedades en el Formulario 101 del Impuesto a la Renta.
+
+## Metodología de cálculo
+
+1.  Obtener la base de datos de ingresos de sociedades del SRI para el año fiscal de interés.
+2.  Calcular la suma de `total_ingresos` para cada cantón y provincia.
+3.  Calcular la suma de `total_ingresos` para todo el país.
+4.  Aplicar la fórmula de la proporción para cada territorio y multiplicar el resultado por 100.
+
+```{r calculo-proporcion-ingreso, eval=FALSE, message=FALSE, warning=FALSE}
+# Cargar librerías necesarias
+library(tidyverse)
+library(haven)
+
+# Leer la base de datos de Ingresos del SRI
+sri_ingresos <- read_dta("data/SRIINGRESOS_2024.dta")
+
+# 1. Calcular el total nacional (denominador)
+total_ingreso_nacional <- sum(sri_ingresos$total_ingresos, na.rm = TRUE)
+
+# 2. Calcular los totales por cantón y la proporción
+datos_indicador <- sri_ingresos %>%
+  group_by(provincia, canton) %>%
+  summarise(
+    total_ingresos_canton = sum(total_ingresos, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    proporcion_ingreso = (total_ingresos_canton / total_ingreso_nacional) * 100
+  )
+
+# Visualizar el data frame resultante
+datos_indicador
+```
+
+> La sintaxis presentada es un ejemplo referencial del cálculo. Los datos del SRI son registros y no requieren de un diseño muestral complejo para el análisis.
+
+## Visualización recomendada
+
+-   **Mapa coroplético** a nivel cantonal o provincial para mostrar la concentración territorial del ingreso empresarial.
+-   **Gráfico de barras horizontales** con territorios ordenados por proporción de ingreso respecto del total nacional.
+-   **Tabla de datos** con el ingreso agregado por territorio y el porcentaje correspondiente.
+
+## Limitaciones
+
+-   El indicador depende de registros administrativos, que pueden presentar rezagos o inconsistencias en la actualización.
+-   No diferencia por tamaño, tipo o características de las sociedades incluidas.
+-   No refleja directamente la dinámica productiva ni la generación real de valor en los territorios.
+
+## Usos del indicador
+
+-   Analizar la distribución territorial de la actividad económica de las empresas.
+-   Servir como insumo para la formulación de políticas de desarrollo productivo y atracción de inversiones.
+-   Identificar los polos económicos del país en términos de generación de ingresos corporativos.
+
+
+## Referencias
+
+-   Servicio de Rentas Internas. (2024). Estadísticas Multidimensionales. https://www.sri.gob.ec/estadisticas-sri
+-   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+![](images/logo_siig.png)
+
+```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+
+var_group <- c("anio","provincia", "canton")
+
+var_num <- c("Total Ingresos (699)" = "total_ingresos")
+
+operacion <- function(tabla){
+  tabla |> 
+    mutate(proporcion_ingresos = total_ingresos/sum(total_ingresos, na.rm = T)) 
+}
+
+salida <- c("Proporción Ingresos" =  "proporcion_ingresos")
+
+tipo <- "porcentaje"
+
+```

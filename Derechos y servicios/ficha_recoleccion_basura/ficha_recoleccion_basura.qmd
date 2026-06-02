@@ -136,18 +136,22 @@ indicador_basura
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia")
+var_group <- c("provincia", "sexo", "lee_escribe", "nivel_instruccion")
 
-var_num <- c("Porcentaje de hogares que tienen acceso a recolección pública de basura" = "basura_publica",
-             "Total hogares" = "hogares")
+var_num <- c(
+  "Hogares con acceso a recolección pública de basura" = "basura_publica",
+  "Total hogares" = "hogares"
+)
 
 operacion <- function(tabla){
   tabla |> 
-    mutate(basura_publica = basura_publica/hogares) |> 
+    mutate(pct_basura_publica = basura_publica / hogares) |> 
     ungroup() 
 }
 
-salida <- c("Porcentaje de hogares que tienen acceso a recolección pública de basura" = "basura_publica")
+salida <- c(
+  "Porcentaje de hogares que tienen acceso a recolección pública de basura" = "pct_basura_publica"
+)
 
 tipo <- "porcentaje"
 

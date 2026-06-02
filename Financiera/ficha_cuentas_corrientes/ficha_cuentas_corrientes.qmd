@@ -111,15 +111,15 @@ datos_indicador
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia")
+var_group <- c("provincia", "tipo_cuenta")
 
-var_num <- c("Cuentas corrientes por 10.000 (15+)" = "tasa_cuentas_corrientes_10k_adultos")
+var_num <- c("Cuentas corrientes por 10.000 hab.(15+)" = "tasa_cuentas_corrientes_10k_adultos")
 
 operacion <- function(tabla){
   tabla
 }
 
-salida <- c("Tasa de Cuentas Corrientes por cada 10.000 habitantes (15+ años)" = "tasa_cuentas_corrientes_10k_adultos")
+salida <- c("Cuentas corrientes por 10.000 hab.(15+)" = "tasa_cuentas_corrientes_10k_adultos")
 
 tipo <- "numero"
 
