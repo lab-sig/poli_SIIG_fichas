@@ -1,0 +1,195 @@
+---
+title: "Índice de concentración empresarial de activos (HHI)"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|---|---|
+| Código del indicador | `I-AE-015` |
+| Nombre del indicador | **Índice de concentración empresarial de activos (HHI)** |
+| Unidad de medida | Índice entre 0 y 1; opcionalmente escala 0 a 10.000 |
+| Fuente | Superintendencia de Compañías, Valores y Seguros |
+| Insumos SIIG | `SUPERCIAS_CONCENTRACION_2023`, `SUPERCIAS_CONCENTRACION_2024`, `SUPERCIAS_CONCENTRACION_2025` |
+| Nivel geográfico | Provincial y cantonal, mediante códigos DPA homologados |
+| Años de referencia | 2023, 2024 y 2025 |
+| Periodicidad | Anual |
+| Tipo de indicador | Índice / ratio |
+| Tipo de dato | Decimal |
+| Amenidad | Actividad económica |
+
+## Descripción del indicador
+
+El indicador mide el grado de concentración empresarial dentro de un territorio y sector económico, usando el activo total como variable de tamaño empresarial. Se basa en el índice Herfindahl-Hirschman (HHI), que suma los cuadrados de las participaciones de cada empresa dentro del total de activos del grupo analizado.
+
+El visualizador territorial debe usar `provincia` y `canton` como variables geográficas. La variable `sector_ciiu` se utiliza como grupo o filtro económico; no reemplaza a la unidad territorial.
+
+## Fórmula
+
+$$
+HHI_g = \sum_{i=1}^N s_i^2
+$$
+
+Donde:
+
+$$
+s_i = \frac{Activo_i}{\sum_{j=1}^N Activo_j}
+$$
+
+Forma equivalente para el cubo SIIG:
+
+$$
+HHI_g = \frac{\sum_{i\in g} Activo_i^2}{\left(\sum_{i\in g} Activo_i\right)^2}
+$$
+
+**Interpretación:** El HHI se aproxima a 0 cuando los activos están distribuidos entre muchas empresas y se aproxima a 1 cuando el grupo está dominado por una o pocas empresas. La escala clásica puede obtenerse multiplicando el indicador por 10.000.
+
+## Fuente de información
+
+- **Nombre**: Estados financieros empresariales y directorio de compañías.
+- **Institución responsable**: Superintendencia de Compañías, Valores y Seguros.
+- **Cobertura**: Compañías con estados financieros disponibles para los años 2023, 2024 y 2025 que pudieron vincularse territorialmente mediante el directorio de compañías usado como maestro territorial.
+- **Desagregación**: Provincia y cantón mediante códigos DPA; sector económico mediante sección CIIU Rev. 4.
+- **Archivos pre-ETL**:
+  - `SUPERCIAS_SOLVENCIA_2023.csv`, `SUPERCIAS_SOLVENCIA_2024.csv`, `SUPERCIAS_SOLVENCIA_2025.csv`
+  - `SUPERCIAS_CONCENTRACION_2023.csv`, `SUPERCIAS_CONCENTRACION_2024.csv`, `SUPERCIAS_CONCENTRACION_2025.csv`
+- **Nota metodológica territorial**: para los años 2023–2025 se usa el directorio disponible como maestro territorial, emparejando por RUC y, de forma auxiliar, por expediente o nombre normalizado. Esto permite conservar provincia y cantón homologados a DPA; la limitación es que la ubicación territorial corresponde al directorio utilizado, no necesariamente a cambios históricos de domicilio de cada empresa.
+
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica; el indicador se construye a partir de registros administrativos y estados financieros.
+- `anio`: año de referencia del estado financiero.
+- `provincia`: código DPA provincial de 2 dígitos.
+- `canton`: código DPA cantonal de 4 dígitos.
+- `sector_ciiu`: sección económica CIIU Rev. 4; funciona como filtro económico, no como reemplazo de la geografía.
+- `activo_concentracion`: activo total de empresas con `activo_total > 0`.
+- `activo_cuadrado_concentracion`: cuadrado del activo total de empresas con `activo_total > 0`.
+- `empresas`: variable auxiliar de conteo.
+- `empresas_activo_positivo`: variable auxiliar igual a 1 cuando `activo_total > 0`.
+
+## Metodología de cálculo
+
+1. Partir de las bases `SUPERCIAS_SOLVENCIA_YYYY.csv` ya homologadas territorialmente.
+2. Excluir empresas con `activo_total <= 0`, porque no tienen una participación válida en activos para el cálculo de concentración.
+3. Crear `activo_concentracion = activo_total`.
+4. Crear `activo_cuadrado_concentracion = activo_total^2`.
+5. Construir la base `SUPERCIAS_CONCENTRACION_YYYY.csv`.
+6. Cargar los insumos al SIIG mediante `inputbdd.xlsx`.
+7. Construir el cubo con las combinaciones de `anio`, `provincia`, `canton` y `sector_ciiu`.
+8. Calcular el HHI mediante la función `operacion()` definida al final de esta ficha.
+
+## Ejemplo referencial en R
+
+```{r ejemplo-calculo, eval=FALSE, message=FALSE, warning=FALSE}
+library(dplyr)
+
+datos_hhi <- supercias_concentracion |>
+  group_by(anio, provincia, canton, sector_ciiu) |>
+  summarise(
+    activo_concentracion = sum(activo_concentracion, na.rm = TRUE),
+    activo_cuadrado_concentracion = sum(activo_cuadrado_concentracion, na.rm = TRUE),
+    empresas = sum(empresas, na.rm = TRUE),
+    empresas_activo_positivo = sum(empresas_activo_positivo, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    hhi_activos = if_else(
+      activo_concentracion > 0,
+      activo_cuadrado_concentracion / (activo_concentracion^2),
+      NA_real_
+    ),
+    hhi_activos_10000 = hhi_activos * 10000
+  )
+```
+
+## Consultas y sintaxis
+
+### Consulta al esquema `output`
+
+``` sql
+SELECT
+  anio,
+  provincia,
+  canton,
+  sector_ciiu,
+  valor_indicador AS hhi_activos
+FROM output.supercias_concentracion
+WHERE codigo = 'I-AE-015'
+  AND anio BETWEEN 2023 AND 2025;
+```
+
+### Consulta referencial de polígonos
+
+``` sql
+SELECT
+  codprov,
+  codcant,
+  geom
+FROM mapas.dpa_cantones;
+```
+
+## Visualización recomendada
+
+- Mapa coroplético provincial o cantonal del HHI.
+- Gráfico de barras para comparar concentración entre territorios.
+- Tabla descargable con HHI, HHI escala 0–10.000, número de empresas y sector CIIU.
+
+## Limitaciones
+
+- El indicador usa activos como proxy de tamaño empresarial; no mide concentración de ventas, empleo ni producción.
+- Las empresas con activo total menor o igual a cero se excluyen del cálculo.
+- El HHI puede ser sensible a registros extremos o valores contables atípicos.
+- La ubicación territorial corresponde al directorio usado como maestro territorial.
+- El sector CIIU es un filtro económico, no una dimensión geográfica.
+
+## Usos del indicador
+
+- Identificar territorios o sectores donde los activos empresariales están concentrados en pocas empresas.
+- Complementar los indicadores de solvencia y endeudamiento.
+- Apoyar análisis de estructura empresarial territorial.
+- Servir como insumo para mapas, rankings y tablas del SIIG.
+
+## Mapa provincial
+
+### Figura 1. Ejemplo de concentración empresarial {-}
+
+Mapa coroplético del HHI de activos por provincia o cantón para el año y sector económico seleccionado.
+
+## Referencias
+
+- Superintendencia de Compañías, Valores y Seguros. Estados financieros empresariales.
+- Instituto Nacional de Estadística y Censos. Clasificador Geográfico Estadístico.
+- Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+```{r etl-metadato, eval=TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+var_group <- c("anio", "provincia", "canton", "sector_ciiu")
+
+var_num <- c(
+  "Activo total para concentración" = "activo_concentracion",
+  "Activo total al cuadrado" = "activo_cuadrado_concentracion",
+  "Empresas con activo positivo" = "empresas_activo_positivo"
+)
+
+operacion <- function(tabla){
+  tabla$indicador <- ifelse(!is.na(tabla$activo_concentracion) & tabla$activo_concentracion > 0,
+                           tabla$activo_cuadrado_concentracion / (tabla$activo_concentracion^2),
+                           NA_real_)
+  tabla
+}
+
+salida <- c(
+  "Ratio de concentración de activos" =
+    "indicador"
+)
+
+tipo_indicador <- "ratio"
+```

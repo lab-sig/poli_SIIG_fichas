@@ -119,7 +119,7 @@ confint(ingreso_pc_prom)
 
 var_group <- c("provincia", "sexo", "nivel_instruccion", "lee_escribe", "asiste_clases")
 
-var_num <- c("Ingreso per capita" = "ingreso_percap", 
+var_num <- c("Ingreso per capita (Suma en la población)" = "ingreso_percap", 
              "Población con ingresos" = "poblacion_ingresos")
 
 operacion <- function(tabla){

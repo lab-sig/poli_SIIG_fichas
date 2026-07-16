@@ -1,0 +1,185 @@
+---
+title: "Ratio de cobertura de pasivos con activos empresarial"
+subtitle: "Ficha metodológica"
+author: "Sistema Integrado de Indicadores Geoespaciales"
+format:
+  html:
+    toc: true
+    number-sections: true
+    css: styles.css
+    title-block-banner: true
+---
+
+## Información general del indicador
+
+| Elemento | Descripción |
+|---|---|
+| Código del indicador | `I-AE-013` |
+| Nombre del indicador | **Cobertura de pasivos con activos** |
+| Unidad de medida | Razón |
+| Fuente | Superintendencia de Compañías, Valores y Seguros |
+| Insumos SIIG | `SUPERCIAS_SOLVENCIA_2023`, `SUPERCIAS_SOLVENCIA_2024`, `SUPERCIAS_SOLVENCIA_2025` |
+| Nivel geográfico | Provincial y cantonal, mediante códigos DPA homologados |
+| Años de referencia | 2023, 2024 y 2025 |
+| Periodicidad | Anual |
+| Tipo de indicador | Ratio |
+| Tipo de dato | Decimal |
+| Amenidad | Actividad económica |
+
+## Descripción del indicador
+
+El indicador mide la relación entre activo total y pasivo total de las compañías agregadas por territorio y sector económico. Permite aproximar cuántas unidades de activo respaldan cada unidad de pasivo registrado.
+
+El visualizador territorial debe usar `provincia` y `canton` como variables geográficas. La variable `sector_ciiu` se utiliza como grupo o filtro económico; no reemplaza a la unidad territorial.
+
+## Fórmula
+
+$$
+\text{Cobertura de pasivos}_{g}=\frac{\sum_{i\in g}\text{Activo total}_{i}}{\sum_{i\in g}\text{Pasivo total}_{i}}
+$$
+
+Donde \(g\) representa la combinación de análisis seleccionada en el cubo, por ejemplo: provincia, cantón, sector CIIU o sus combinaciones.
+
+**Interpretación:** Valores mayores a 1 indican que los activos agregados superan a los pasivos agregados. Valores cercanos o inferiores a 1 deben revisarse con cautela y según el sector económico.
+
+## Fuente de información
+
+- **Nombre**: Estados financieros empresariales y directorio de compañías.
+- **Institución responsable**: Superintendencia de Compañías, Valores y Seguros.
+- **Cobertura**: Compañías con estados financieros disponibles para los años 2023, 2024 y 2025 que pudieron vincularse territorialmente mediante el directorio de compañías usado como maestro territorial.
+- **Desagregación**: Provincia y cantón mediante códigos DPA; sector económico mediante sección CIIU Rev. 4.
+- **Archivos pre-ETL**:
+  - `SUPERCIAS_SOLVENCIA_2023.csv`, `SUPERCIAS_SOLVENCIA_2024.csv`, `SUPERCIAS_SOLVENCIA_2025.csv`
+  - `SUPERCIAS_CONCENTRACION_2023.csv`, `SUPERCIAS_CONCENTRACION_2024.csv`, `SUPERCIAS_CONCENTRACION_2025.csv`
+- **Nota metodológica territorial**: para los años 2023–2025 se usa el directorio disponible como maestro territorial, emparejando por RUC y, de forma auxiliar, por expediente o nombre normalizado. Esto permite conservar provincia y cantón homologados a DPA; la limitación es que la ubicación territorial corresponde al directorio utilizado, no necesariamente a cambios históricos de domicilio de cada empresa.
+
+
+## Variables y categorías relevantes
+
+- **Pregunta**: No aplica; el indicador se construye a partir de registros administrativos y estados financieros.
+- `anio`: año de referencia del estado financiero.
+- `provincia`: código DPA provincial de 2 dígitos.
+- `canton`: código DPA cantonal de 4 dígitos.
+- `sector_ciiu`: sección económica CIIU Rev. 4; funciona como filtro económico, no como reemplazo de la geografía.
+- `activo_total`: valor de la cuenta contable `CUENTA_1` (Activo).
+- `pasivo_total`: valor de la cuenta contable `CUENTA_2` (Pasivo).
+- `patrimonio_total`: valor de la cuenta contable `CUENTA_3` (Patrimonio neto).
+- `empresas`: variable auxiliar de conteo, con valor 1 por registro empresarial válido.
+- `empresas_patrimonio_positivo`: variable auxiliar igual a 1 cuando `patrimonio_total > 0` y 0 en caso contrario.
+- `empresas_activo_positivo`: variable auxiliar igual a 1 cuando `activo_total > 0` y 0 en caso contrario.
+
+
+## Metodología de cálculo
+
+1. Leer la base de balances del año correspondiente en formato ancho.
+2. Extraer las cuentas contables principales: `CUENTA_1` como activo, `CUENTA_2` como pasivo y `CUENTA_3` como patrimonio.
+3. Estandarizar RUC, expediente y nombres empresariales para el emparejamiento.
+4. Hacer match de balances con el directorio de compañías, principalmente por RUC.
+5. Homologar provincia y cantón con el Clasificador Geográfico Estadístico del INEC.
+6. Construir las bases pre-ETL `SUPERCIAS_SOLVENCIA_YYYY.csv` con provincia y cantón ya codificados en DPA.
+7. Cargar los insumos al SIIG mediante `inputbdd.xlsx`.
+8. Construir el cubo con las combinaciones de `anio`, `provincia`, `canton` y `sector_ciiu`.
+9. Calcular el indicador final mediante la función `operacion()` definida al final de esta ficha.
+
+
+## Ejemplo referencial en R
+
+```{r ejemplo-calculo, eval=FALSE, message=FALSE, warning=FALSE}
+library(dplyr)
+
+datos_indicador <- supercias_solvencia |>
+  group_by(anio, provincia, canton, sector_ciiu) |>
+  summarise(
+    activo_total = sum(activo_total, na.rm = TRUE),
+    pasivo_total = sum(pasivo_total, na.rm = TRUE),
+    patrimonio_total = sum(patrimonio_total, na.rm = TRUE),
+    empresas = sum(empresas, na.rm = TRUE),
+    empresas_patrimonio_positivo = sum(empresas_patrimonio_positivo, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    indicador = if_else(pasivo_total > 0, activo_total / pasivo_total, NA_real_)
+  )
+```
+
+## Consultas y sintaxis
+
+### Consulta al esquema `output`
+
+``` sql
+SELECT
+  anio,
+  provincia,
+  canton,
+  sector_ciiu,
+  valor_indicador
+FROM output.supercias_solvencia
+WHERE codigo = 'I-AE-013'
+  AND anio BETWEEN 2023 AND 2025;
+```
+
+### Consulta referencial de polígonos
+
+``` sql
+SELECT
+  codprov,
+  codcant,
+  geom
+FROM mapas.dpa_cantones;
+```
+
+## Visualización recomendada
+
+- Mapa coroplético provincial o cantonal.
+- Barras de comparación territorial.
+- Tabla descargable por sector CIIU.
+
+## Limitaciones
+
+- La base depende de la disponibilidad y calidad de los estados financieros reportados.
+- Para los años 2023–2025 se usa el directorio disponible como maestro territorial; pueden existir empresas que no hicieron match con el directorio y no entran en la base territorial final.
+- Los valores con denominadores iguales a cero, negativos o extremadamente pequeños deben revisarse antes de interpretar el resultado.
+- El indicador es contable y no sustituye un análisis financiero individual de cada empresa.
+- `sector_ciiu` debe interpretarse como filtro económico; no representa territorio.
+
+## Usos del indicador
+
+- Comparar condiciones financieras empresariales por provincia y cantón.
+- Analizar diferencias por sector económico CIIU dentro de cada territorio.
+- Apoyar diagnósticos territoriales de actividad económica.
+- Servir como insumo para mapas, rankings territoriales y tablas descargables del SIIG.
+
+## Mapa provincial
+
+### Figura 1. Ejemplo de visualización territorial {-}
+
+Mapa coroplético provincial o cantonal del indicador para el año y sector económico seleccionado.
+
+## Referencias
+
+- Superintendencia de Compañías, Valores y Seguros. Estados financieros empresariales.
+- Instituto Nacional de Estadística y Censos. Clasificador Geográfico Estadístico.
+- Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
+
+```{r etl-metadato, eval=TRUE, echo=FALSE, message=FALSE, warning=FALSE}
+var_group <- c("anio", "provincia", "canton", "sector_ciiu")
+
+var_num <- c(
+  "Activo total" = "activo_total",
+  "Pasivo total" = "pasivo_total"
+)
+
+operacion <- function(tabla){
+  tabla$indicador <- ifelse(!is.na(tabla$pasivo_total) & tabla$pasivo_total > 0,
+                           tabla$activo_total / tabla$pasivo_total,
+                           NA_real_)
+  tabla
+}
+
+salida <- c(
+  "Ratio de cobertura de pasivos" =
+    "indicador"
+)
+
+tipo_indicador <- "ratio"
+```

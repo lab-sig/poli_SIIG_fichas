@@ -115,7 +115,7 @@ operacion <- function(tabla){
   tabla
 }
 
-salida <- c("Personas mayores a 15 años con producto financiero"  = "personas_pf_15mas")
+salida <- c("Personas mayores a 15 años con producto financiero" = "personas_pf_15mas")
 
 tipo <- "numero"
 

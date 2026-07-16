@@ -121,7 +121,7 @@ var_num <- c(
 
 operacion <- function(tabla){
   tabla |> 
-    mutate(porcentaje_bachi_completo = (centros_eduactivos_completos / total_centros) * 100)
+    mutate(porcentaje_bachi_completo = (centros_eduactivos_completos / total_centros))
 }
 
 salida <- c(

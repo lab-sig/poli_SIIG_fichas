@@ -134,7 +134,7 @@ indicador_alumbrado
 
 ```{r eval = TRUE, echo=FALSE, message=FALSE, warning=FALSE}
 
-var_group <- c("provincia", "sexo", "lee_escribe", "nivel_instruccion")
+var_group <- c("provincia")
 
 var_num <- c(
   "Hogares con acceso a alumbrado público" = "alumbrado_publico",
