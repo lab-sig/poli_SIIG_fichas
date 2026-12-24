@@ -14,7 +14,7 @@ format:
 
 | Elemento | Descripción |
 |----------------------------------------------|--------------------------|
-| Código del indicador | `I-SC-005` |
+| Código del indicador | `I-SC-006` |
 | Nombre del indicador | **Número de establecimientos de salud por cada 100.000 habitantes** |
 | Unidad de medida | Tasa (decimal) |
 | Fuente | Registro Estadístico de Empresas (REEM) y Proyecciones Poblacionales (INEC) |

@@ -14,7 +14,7 @@ format:
 
 | Elemento             | Descripción                              |
 |----------------------|------------------------------------------|
-| Código del indicador |                                |
+| Código del indicador | `I-AE-009` |
 | Nombre del indicador |  |
 | Unidad de medida     |                            |
 | Fuente               |   |

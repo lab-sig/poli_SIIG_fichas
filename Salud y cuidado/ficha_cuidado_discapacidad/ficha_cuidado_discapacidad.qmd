@@ -14,11 +14,11 @@ format:
 
 | Elemento | Descripción |
 |----------------------------------------------|--------------------------|
-| Código del indicador | `I-SC-004` |
+| Código del indicador | `I-SC-005` |
 | Nombre del indicador | **Número de centros de atención para personas con discapacidad por cada 100.000 habitantes** |
 | Unidad de medida | Tasa (decimal) |
-| Fuente | Sistema Integrado del MIES (SIMIES) y Proyecciones Poblacionales (INEC) |
-| Nivel geográfico | Provincial, Cantonal, Distrito |
+| Fuente | Sistema Integrado de Información del Ministerio de Desarrollo Humano (SIIMDH) y Proyecciones Poblacionales (INEC) |
+| Nivel geográfico | Provincial, Cantonal |
 | Año de referencia | 2024 |
 | Periodicidad | Anual |
 | Tipo de indicador | Tasa |
@@ -27,29 +27,29 @@ format:
 
 ## Descripción del indicador
 
-Este indicador mide la densidad de la oferta de servicios públicos de atención y cuidado para personas con discapacidad, gestionados y regulados por el Ministerio de Inclusión Económica y Social (MIES), en relación con la población total de un territorio.
+Este indicador mide la densidad de la oferta de servicios públicos de atención y cuidado para personas con discapacidad, gestionados y regulados por el Ministerio de Desarrollo Humano (MDH; hasta 2025, Ministerio de Inclusión Económica y Social, MIES), en relación con la población total de un territorio.
 
 > **Fórmula**: 
 > $$\text{Tasa} = \left( \frac{\text{Número de centros de atención para personas con discapacidad}}{\text{Población total}} \right) \times 100.000$$
 
 ## Fuente de información
 
--   **Nombre**: Sistema Integrado del MIES (SIMIES) y Proyecciones Poblacionales.
--   **Institución responsable**: Ministerio de Inclusión Económica y Social (MIES) e Instituto Nacional de Estadística y Censos (INEC).
+-   **Nombre**: Sistema Integrado de Información del Ministerio de Desarrollo Humano (SIIMDH) y Proyecciones Poblacionales. Los datos cargados provienen de archivos identificados como SIIMIES, del entonces MIES.
+-   **Institución responsable**: Ministerio de Desarrollo Humano (MDH; hasta 2025, Ministerio de Inclusión Económica y Social, MIES) e Instituto Nacional de Estadística y Censos (INEC).
 -   **Cobertura**: Nacional.
--   **Desagregación**: Provincial, Cantonal, Distrito.
+-   **Desagregación**: Provincial, Cantonal.
 -   **Acceso**: [https://info.inclusion.gob.ec/](https://info.inclusion.gob.ec/)
 
 ## Variables y categorías relevantes
 
 - **Pregunta**: No aplica (el indicador se basa en registros administrativos).
-- **Variable categórica**: Provincia, Cantón, Distrito.
-- **Valor relevante**: Unidades de atención del SIMIES cuyo tipo de servicio corresponde a "Personas con discapacidad" y se encuentran en estado activo.
+- **Variable categórica**: Provincia, Cantón.
+- **Valor relevante**: Unidades de atención del SIIMDH cuyo tipo de servicio corresponde a "Personas con discapacidad" y se encuentran en estado activo.
 
 ## Metodología de cálculo
 
-1.  Filtrar la base de datos del SIMIES para seleccionar únicamente las unidades de atención para "Personas con discapacidad" que se encuentren activas.
-2.  Contar el número de estos centros para cada provincia, cantón o distrito.
+1.  Filtrar la base de datos del SIIMDH para seleccionar únicamente las unidades de atención para "Personas con discapacidad" que se encuentren activas.
+2.  Contar el número de estos centros para cada provincia y cantón.
 3.  Obtener el dato de población total para la misma geografía y año, a partir de las proyecciones del INEC.
 4.  Aplicar la fórmula para calcular la tasa por cada 100.000 habitantes.
 
@@ -79,7 +79,7 @@ datos_indicador <- poblacion_cantonal %>%
 datos_indicador
 ```
 
-> La sintaxis presentada es un ejemplo referencial del cálculo. El SIMIES es un registro administrativo y no requiere de un diseño muestral complejo.
+> La sintaxis presentada es un ejemplo referencial del cálculo. El SIIMDH es un registro administrativo y no requiere de un diseño muestral complejo.
 
 
 ## Visualización recomendada
@@ -103,7 +103,7 @@ datos_indicador
 
 ## Referencias
 
--   Ministerio de Inclusión Económica y Social (MIES). (2024). Sistema Integrado del MIES (SIMIES). https://info.inclusion.gob.ec/
+-   Ministerio de Desarrollo Humano (MDH; hasta 2025, Ministerio de Inclusión Económica y Social, MIES). (2024). Sistema Integrado de Información del Ministerio de Desarrollo Humano (SIIMDH). https://info.inclusion.gob.ec/
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)
@@ -119,7 +119,7 @@ operacion <- function(tabla, tabla_poblacion){
     mutate(tasa_mies_discapacidad = centro_mies_discapacidad/poblacion*100000) 
 }
 
-salida <- c("Centros de atención para personas con discapacidad por cada 10.000 hab." = "tasa_mies_discapacidad")
+salida <- c("Centros de atención para personas con discapacidad por cada 100.000 hab." = "tasa_mies_discapacidad")
 
 tipo <- "numero"
 

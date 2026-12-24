@@ -57,7 +57,7 @@ $$
 - **Nombre**: Estados financieros empresariales y directorio de compañías.
 - **Institución responsable**: Superintendencia de Compañías, Valores y Seguros.
 - **Cobertura**: Compañías con estados financieros disponibles para los años 2023, 2024 y 2025 que pudieron vincularse territorialmente mediante el directorio de compañías usado como maestro territorial.
-- **Desagregación**: Provincia y cantón mediante códigos DPA; sector económico mediante sección CIIU Rev. 4.
+- **Desagregación**: Provincia y cantón mediante códigos DPA; sector económico mediante sección CIIU Rev. 4 (versión no declarada en la fuente; ver Limitaciones).
 - **Archivos pre-ETL**:
   - `SUPERCIAS_SOLVENCIA_2023.csv`, `SUPERCIAS_SOLVENCIA_2024.csv`, `SUPERCIAS_SOLVENCIA_2025.csv`
   - `SUPERCIAS_CONCENTRACION_2023.csv`, `SUPERCIAS_CONCENTRACION_2024.csv`, `SUPERCIAS_CONCENTRACION_2025.csv`
@@ -150,6 +150,7 @@ FROM mapas.dpa_cantones;
 - El HHI puede ser sensible a registros extremos o valores contables atípicos.
 - La ubicación territorial corresponde al directorio usado como maestro territorial.
 - El sector CIIU es un filtro económico, no una dimensión geográfica.
+- **Versión de la CIIU**: los archivos de 2023, 2024 y 2025 no declaran si la actividad está codificada con la CIIU Rev. 4.0 o con la Rev. 4.1 del INEC. El indicador usa solo la sección (21 letras, de la A a la U). Antes de bajar a clases o de cruzar con otras bases hay que confirmar la versión y aplicar la tabla de correspondencia.
 
 ## Usos del indicador
 

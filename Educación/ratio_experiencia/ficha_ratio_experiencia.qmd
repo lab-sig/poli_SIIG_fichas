@@ -1,5 +1,5 @@
 ---
-title: "Años promedio de antigüedad en el empleo actual"
+title: "Años promedio de experiencia en la ocupación actual"
 subtitle: "Ficha metodológica"
 author: "Sistema Integrado de Indicadores Geoespaciales"
 format:
@@ -14,56 +14,62 @@ format:
 
 | Elemento | Descripción |
 |---------------------------------------------|---------------------------|
-| Código del indicador | `I-ED-009` |
-| Nombre del indicador | **Años promedio de antigüedad en el empleo actual** |
+| Código del indicador | `I-ED-002` |
+| Nombre del indicador | **Años promedio de experiencia en la ocupación actual** |
 | Unidad de medida | Promedio (decimal) |
-| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (mensual) |
-| Nivel geográfico | Provincial, Cantonal |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (base anual) |
+| Nivel geográfico | Provincial |
 | Año de referencia | 2024 |
-| Periodicidad | Mensual |
+| Periodicidad | Anual |
 | Tipo de indicador | Promedio |
 | Tipo de dato | Decimal |
 | Valor por defecto | 9999 |
 
 ## Descripción del indicador
 
-Este indicador mide el número de años promedio que la población ocupada ha permanecido en su empleo actual. Se construye a partir de la información declarada en la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), levantada mensualmente por el Instituto Nacional de Estadística y Censos (INEC).
+Este indicador mide el número de años promedio de experiencia que la población ocupada tiene en su ocupación actual. Se construye a partir de la información declarada en la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), levantada por el Instituto Nacional de Estadística y Censos (INEC).
 
 > **Fórmula**:
-> $$\text{Años promedio} = \left( \frac{\text{Suma de años en el empleo actual}}{\text{Número total de personas ocupadas}} \right)$$
+> $$\text{Años promedio} = \left( \frac{\text{Suma de años de experiencia en la ocupación actual}}{\text{Número total de personas ocupadas}} \right)$$
 
 ## Fuente de información
 
 -   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
 -   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
 -   **Cobertura**: Nacional.
--   **Desagregación**: Provincial, Cantonal.
+-   **Desagregación**: Provincial.
 -   **Acceso**: <https://www.ecuadorencifras.gob.ec>
 
 ## Variables y categorías relevantes
 
 -   **Pregunta**: ¿Cuántos años trabaja la persona?
--   **Variable categórica**: Provincia, Cantón, Año.
+-   **Variable categórica**: Provincia, Año.
 -   **Valor relevante**: Respuesta categorizada como “años de experiencia”.
 
 ## Metodología de cálculo
 
-1.  Filtrar los registros de la ENEMDU para seleccionar a la población ocupada (categorías condact 1 a 6).
-2.  Identificar la variable de años de permanencia en el empleo actual (p45).
-3.  Calcular el promedio de la variable p45 para cada territorio (provincia o cantón).
+1.  Filtrar los registros de la ENEMDU para seleccionar a la población ocupada (categorías condact 1 a 6) de 15 años o más.
+2.  Identificar la variable de años de experiencia en la ocupación actual (p45).
+3.  Calcular el promedio de la variable p45 para cada provincia.
 
 ```{r calculo-antiguedad-ocupados, eval=FALSE, message=FALSE, warning=FALSE}
 # Cargar librerías necesarias
-library(haven)
 library(survey)
 library(tidyverse)
 
-# Leer la base de ENEMDU PERSONAS (corte mensual)
-enemdu <- read_dta("data/enemdu_persona_2024_04.dta")
+# Leer la base anual de ENEMDU PERSONAS (INEC)
+enemdu <- read_delim(
+  "data/BDDenemdu_personas_2024_anual.csv", delim = ";",
+  locale = locale(decimal_mark = ","), na = c("", " "), guess_max = Inf,
+  col_select = c(upm, estrato, fexp, p03, p45, condact)
+)
 
-# Filtrar el universo: población ocupada (condact de 1 a 6)
+# Filtrar el universo: población ocupada (condact de 1 a 6) de 15 años o más
 enemdu_ocupados <- enemdu %>%
-  filter(condact %in% 1:6)
+  filter(condact %in% 1:6, p03 >= 15)
+
+# Estratos con una sola UPM: se ajusta la varianza (el valor no cambia)
+options(survey.lonely.psu = "adjust")
 
 # Definir el diseño muestral para la población ocupada
 dsgn_ocupados <- svydesign(
@@ -88,13 +94,13 @@ antiguedad_promedio
 ## Visualización recomendada
 
 -   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
--   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
--   **Serie de tiempo** mensual si se realiza seguimiento.
+-   **Gráfico de barras horizontales** con provincias ordenadas por valor.
+-   **Serie de tiempo** anual si se realiza seguimiento.
 
 ## Limitaciones
 
--   La antigüedad en el empleo actual puede no reflejar toda la experiencia laboral.
--   Tamaños muestrales mensuales pueden ser reducidos para algunos cantones.
+-   La experiencia en la ocupación actual puede no reflejar toda la experiencia laboral.
+-   La muestra anual es representativa hasta el nivel provincial; no permite resultados por cantón.
 -   Cambios metodológicos o de cuestionario pueden afectar comparabilidad histórica.
 
 > **Nota sobre comparabilidad histórica:** Según el INEC, se deben tener en cuenta las siguientes consideraciones metodológicas al comparar datos de la ENEMDU a lo largo del tiempo:
@@ -112,7 +118,7 @@ antiguedad_promedio
 
 ## Referencias
 
--   Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <https://www.ecuadorencifras.gob.ec>
+-   Instituto Nacional de Estadística y Censos (INEC). ENEMDU, base anual de personas. <https://www.ecuadorencifras.gob.ec>
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)
@@ -122,14 +128,14 @@ antiguedad_promedio
 var_group <- c("provincia", "sexo", "nivel_instruccion", "lee_escribe", "asiste_clases")
 
 var_num <- c("Años de trabajo"= "anios_trabajo_pet",
-             "Población con más de 15 años" = "pob_mas15")
+             "Población ocupada con años de experiencia" = "pob_exp")
 
 operacion <- function(tabla){
   tabla |> 
-    mutate(ratio_experiencia = anios_trabajo_pet/pob_mas15) 
+    mutate(ratio_experiencia = anios_trabajo_pet/pob_exp) 
 }
 
-salida <- c( "Ratio de experiencia" = "ratio_experiencia" )
+salida <- c( "Años promedio de experiencia en la ocupación actual" = "ratio_experiencia" )
 
 tipo <- "numero"
 

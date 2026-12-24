@@ -14,20 +14,20 @@ format:
 
 | Elemento | Descripción |
 |---------------------------------------------|---------------------------|
-| Código del indicador | `I-ED-014` |
+| Código del indicador | `I-ED-007` |
 | Nombre del indicador | **Ingreso per cápita** |
 | Unidad de medida | Promedio (decimal) |
-| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (mensual) |
-| Nivel geográfico | Provincial, Cantonal |
+| Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (base anual) |
+| Nivel geográfico | Provincial |
 | Año de referencia | 2024 |
-| Periodicidad | Mensual |
+| Periodicidad | Anual |
 | Tipo de indicador | Promedio |
 | Tipo de dato | Decimal |
 | Valor por defecto | 9999 |
 
 ## Descripción del indicador
 
-Este indicador cuantifica el ingreso promedio que recibe cada integrante de un hogar, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), realizada cada mes por el Instituto Nacional de Estadística y Censos (INEC).
+Este indicador cuantifica el ingreso promedio que recibe cada integrante de un hogar, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), realizada por el Instituto Nacional de Estadística y Censos (INEC).
 
 > Fórmula:\
 > $$\text{Ingreso per cápita del hogar} = \frac{\text{Ingreso total del hogar}}{\text{Número de miembros del hogar}}$$ 
@@ -40,13 +40,13 @@ Este indicador cuantifica el ingreso promedio que recibe cada integrante de un h
 -   **Nombre**: ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo.
 -   **Institución responsable**: Instituto Nacional de Estadística y Censos (INEC).
 -   **Cobertura**: Nacional.
--   **Desagregación**: Provincial, Cantonal.
+-   **Desagregación**: Provincial.
 -   **Acceso**: <https://www.ecuadorencifras.gob.ec>
 
 ## Variables y categorías relevantes
 
 -   **Pregunta**: Se utiliza el módulo de Ingresos de la ENEMDU para personas de 5 años y más, que abarca ingresos laborales, de capital, transferencias y BDH.
--   **Variable categórica**: Provincia, Cantón.
+-   **Variable categórica**: Provincia.
 -   **Valor relevante**: Se utiliza la variable precalculada `ingpc` (ingreso per cápita).
 
 
@@ -59,12 +59,18 @@ Este indicador cuantifica el ingreso promedio que recibe cada integrante de un h
 ```{r calculo_indicador_ingreso_pc, eval=FALSE, message=FALSE, warning=FALSE}
 
 # Cargar librerías necesarias
-library(haven)     # Para importar archivos .dta o .sav
 library(survey)    # Para análisis con diseños muestrales
 library(tidyverse)
 
-# Leer la base ENEMDU PERSONAS (corte mensual)
-personas <- read_dta("data/enemdu_persona_2024_04.dta")
+# Leer la base anual de ENEMDU PERSONAS (INEC)
+personas <- read_delim(
+  "data/BDDenemdu_personas_2024_anual.csv", delim = ";",
+  locale = locale(decimal_mark = ","), na = c("", " "), guess_max = Inf,
+  col_select = c(upm, estrato, fexp, ingpc)
+)
+
+# Estratos con una sola UPM: se ajusta la varianza (el valor no cambia)
+options(survey.lonely.psu = "adjust")
 
 # Diseño muestral (estrato, UPM, factor de expansión)
 dsgn <- svydesign(
@@ -86,8 +92,8 @@ confint(ingreso_pc_prom)
 ## Visualización recomendada
 
 -   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
--   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
--   **Serie de tiempo** mensual si se realiza seguimiento.
+-   **Gráfico de barras horizontales** con provincias ordenadas por valor.
+-   **Serie de tiempo** anual si se realiza seguimiento.
 
 ## Limitaciones
 
@@ -111,7 +117,7 @@ confint(ingreso_pc_prom)
 
 ## Referencias
 
--   Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <https://www.ecuadorencifras.gob.ec>
+-   Instituto Nacional de Estadística y Censos (INEC). ENEMDU, base anual de personas. <https://www.ecuadorencifras.gob.ec>
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)

@@ -1,5 +1,5 @@
 ---
-title: "Porcentaje de viviendas con acceso a agua por red pública"
+title: "Porcentaje de hogares con acceso a agua por red pública"
 subtitle: "Ficha metodológica"
 author: "Sistema Integrado de Indicadores Geoespaciales"
 format:
@@ -15,7 +15,7 @@ format:
 | Elemento | Descripción |
 |---------------------------------------------|---------------------------|
 | Código del indicador | `I-DS-001` |
-| Nombre del indicador | **Porcentaje de viviendas con acceso a agua por red pública** |
+| Nombre del indicador | **Porcentaje de hogares con acceso a agua por red pública** |
 | Unidad de medida | Porcentaje (%) |
 | Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo (INEC) |
 | Nivel geográfico | Provincial |
@@ -27,11 +27,11 @@ format:
 
 ## Descripción del indicador
 
-Este indicador mide el porcentaje de viviendas (hogares) que reportan que la principal fuente de agua del hogar proviene de la red pública, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada por el Instituto Nacional de Estadística y Censos (INEC).
+Este indicador mide el porcentaje de hogares que reportan que la principal fuente de agua del hogar proviene de la red pública, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada por el Instituto Nacional de Estadística y Censos (INEC).
 
 
 > **Fórmula**:\
-> $$\text{Porcentaje}=\left(\frac{\text{Viviendas con agua por red pública}}{\text{Total de viviendas}}\right)\times 100$$
+> $$\text{Porcentaje}=\left(\frac{\text{Hogares con agua por red pública}}{\text{Total de hogares}}\right)\times 100$$
 
 
 
@@ -51,7 +51,7 @@ Este indicador mide el porcentaje de viviendas (hogares) que reportan que la pri
 
 ## Metodología de cálculo
 
-1. Identificar los registros del hogar/vivienda donde exista información de la fuente principal de agua.
+1. Identificar los registros del hogar donde exista información de la fuente principal de agua.
 2. Crear una variable binaria:
    - `agua_publica = 1` si el hogar reporta “red pública”,
    - `agua_publica = 0` en caso contrario.
@@ -59,20 +59,24 @@ Este indicador mide el porcentaje de viviendas (hogares) que reportan que la pri
 
 
 ```{r calculo_indicador_agua, eval=FALSE, message=FALSE, warning=FALSE}
-
-library(haven)       # Para importar archivos .dta o .sav
+library(haven)       # Para importar archivos .sav
 library(survey)      # Para análisis con diseños muestrales
 library(tidyverse)
 
-# Leer la base de ENEMDU (formato .dta)
-enemdu <- read_dta("data/enemdu_2024.dta")
+# Leer la base anual de vivienda y hogar de la ENEMDU (SPSS del INEC); cada fila es un hogar
+enemdu <- read_sav("data/BDDenemdu_vivienda_2024_anual.sav",
+                   col_select = c(id_vivienda, upm, estrato, fexp, vi10))
 
-# Variable de fuente de agua: 'vi10'
-# Crear variable binaria: 1 si el hogar tiene agua por red pública, 0 si no
+# La base no trae la provincia: son los dos primeros dígitos de id_vivienda
+# Crear variable binaria: 1 si vi10 es igual a 1, 0 si no
 enemdu <- enemdu %>%
-  mutate(agua_publica = if_else(vi10 == 1, 1, 0))
+  mutate(provincia = str_sub(id_vivienda, 1, 2),
+         agua_publica = as.numeric(vi10 == 1))
 
-# Definir el diseño muestral (hipotético: estrato, conglomerado, factor expansión real 'fexp')
+# Estratos con una sola unidad primaria de muestreo: afecta solo al error estándar
+options(survey.lonely.psu = "adjust")
+
+# Definir el diseño muestral
 dsgn <- svydesign(
   ids = ~upm,
   strata = ~estrato,
@@ -81,22 +85,17 @@ dsgn <- svydesign(
   nest = TRUE
 )
 
-# Calcular el indicador a nivel provincial (recomendado)
-indicador_agua <- svyby(
-  ~agua_publica,
-  by     = ~provincia,
-  design = dsgn,
-  FUN    = svymean,
-  na.rm  = TRUE
-)
+# Calcular el indicador: nacional y por provincia
+nacional <- svymean(~agua_publica, dsgn)
+indicador <- svyby(~agua_publica, by = ~provincia, design = dsgn, FUN = svymean)
 
 # Convertir a porcentaje
-indicador_agua <- indicador_agua %>%
+indicador <- indicador %>%
   as.data.frame() %>%
   mutate(pct_agua_publica = agua_publica * 100)
 
-indicador_agua
-
+nacional
+indicador
 ```
 
 > La sintaxis presentada ya fue ejecutada, el indicador descargado ha cumplido lo recomendado por INEC para la construcción de indicadores propuesta para muestras complejas como es el caso de ENEMDU.
@@ -105,8 +104,8 @@ indicador_agua
 ## Visualización recomendada
 
 -   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
--   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
--   **Serie de tiempo** mensual si se realiza seguimiento.
+-   **Gráfico de barras horizontales** con provincias ordenadas por valor.
+-   **Serie de tiempo** anual si se realiza seguimiento.
 
 ## Limitaciones
 
@@ -129,7 +128,7 @@ indicador_agua
 
 ## Referencias
 
--   Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <https://www.ecuadorencifras.gob.ec>
+-   Instituto Nacional de Estadística y Censos (INEC). ENEMDU anual, base de vivienda y hogar. <https://www.ecuadorencifras.gob.ec>
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)

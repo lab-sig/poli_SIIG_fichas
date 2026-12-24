@@ -14,7 +14,7 @@ format:
 
 | Elemento | Descripción |
 |----------------------------------------------|--------------------------|
-| Código del indicador | `I-ED-002` |
+| Código del indicador | `I-ED-019` |
 | Nombre del indicador | **Número de instituciones de educación básica por cada 10.000 habitantes** |
 | Unidad de medida | Tasa (decimal) |
 | Fuente | Archivo Maestro de Instituciones Educativas (AMIE) y Proyecciones Poblacionales (INEC) |

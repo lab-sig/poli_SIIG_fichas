@@ -95,6 +95,7 @@ datos_indicador
 -   El indicador se basa en registros administrativos, que pueden presentar inconsistencias o rezagos en la actualización.
 -   La clasificación utilizada puede agrupar realidades diversas dentro de una misma categoría, lo que podría afectar la precisión.
 -   Mide la existencia de la oferta, pero no su capacidad, calidad o nivel de articulación efectiva.
+-   El indicador cuenta instituciones, no personas: los filtros de tipo de registro, género y nivel de educación no cambian el porcentaje.
 
 ## Usos del indicador
 

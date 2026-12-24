@@ -14,7 +14,7 @@ format:
 
 | Elemento | Descripción |
 |---------------------------------------------|---------------------------|
-| Código del indicador | `I-ED-013` |
+| Código del indicador | `I-ED-006` |
 | Nombre del indicador | **Edad promedio de la población en edad de trabajar** |
 | Unidad de medida | Años (decimal) |
 | Fuente | ENEMDU - Encuesta Nacional de Empleo, Desempleo y Subempleo |
@@ -29,7 +29,7 @@ format:
 Este indicador reporta la edad promedio de la población en edad de trabajar (PET), definida como personas de 15 años o más, según la Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU) realizada por el Instituto Nacional de Estadística y Censos (INEC).
 
 > Fórmula:  
-> $$ \text{Edad promedio} = \frac{\text{Suma de edades (15+ años)}}{\text{Número de personas de más de 15 años}} $$
+> $$ \text{Edad promedio} = \frac{\text{Suma de edades (15+ años)}}{\text{Número de personas de 15 años o más}} $$
 
 
 ## Fuente de información
@@ -57,12 +57,18 @@ Este indicador reporta la edad promedio de la población en edad de trabajar (PE
 ```{r calculo_indicador_edad_promedio, eval=FALSE, message=FALSE, warning=FALSE}
 
 # Cargar librerías necesarias
-library(haven)   # Importar .dta o .sav
 library(survey)  # Diseños muestrales
 library(tidyverse)
 
-# Leer la base ENEMDU PERSONAS (corte mensual)
-persona <- read_dta("data/enemdu_persona_2024_04.dta")
+# Leer la base anual de ENEMDU PERSONAS (INEC)
+persona <- read_delim(
+  "data/BDDenemdu_personas_2024_anual.csv", delim = ";",
+  locale = locale(decimal_mark = ","), na = c("", " "), guess_max = Inf,
+  col_select = c(upm, estrato, fexp, p03)
+)
+
+# Estratos con una sola UPM: se ajusta la varianza (el valor no cambia)
+options(survey.lonely.psu = "adjust")
 
 # Diseño muestral (PERSONAS)
 dsgn <- svydesign(
@@ -73,8 +79,9 @@ dsgn <- svydesign(
   nest    = TRUE
 )
 
-# Edad promedio (años)
-edad_promedio <- svymean(~p03, design = dsgn, na.rm = TRUE)
+# Edad promedio (años) de la población de 15 años o más
+edad_promedio <- svymean(~p03, design = subset(dsgn, p03 >= 15 & p03 != 99), na.rm = TRUE)
+edad_promedio
 confint(edad_promedio)
 ```
 
@@ -84,13 +91,13 @@ confint(edad_promedio)
 ## Visualización recomendada
 
 -   **Mapa coroplético** a nivel provincial con gradiente de intensidad según el valor del indicador.
--   **Gráfico de barras horizontales** con provincias/cantones ordenadas por valor.
--   **Serie de tiempo** mensual si se realiza seguimiento.
+-   **Gráfico de barras horizontales** con provincias ordenadas por valor.
+-   **Serie de tiempo** anual si se realiza seguimiento.
 
 ## Limitaciones
 
 -   Posibles errores de registro o no respuesta en la edad.
--   Tamaños muestrales mensuales reducidos a nivel cantonal pueden incrementar la variabilidad.
+-   La muestra anual es representativa hasta el nivel provincial; no permite resultados por cantón.
 
 > **Nota sobre comparabilidad histórica:** Según el INEC, se deben tener en cuenta las siguientes consideraciones metodológicas al comparar datos de la ENEMDU a lo largo del tiempo:
 >
@@ -107,7 +114,7 @@ confint(edad_promedio)
 
 ## Referencias
 
--   Instituto Nacional de Estadística y Censos (INEC). ENEMDU Diciembre. <https://www.ecuadorencifras.gob.ec>
+-   Instituto Nacional de Estadística y Censos (INEC). ENEMDU, base anual de personas. <https://www.ecuadorencifras.gob.ec>
 -   Metadata interna del Sistema Integrado de Indicadores Geoespaciales de la Escuela Politécnica Nacional.
 
 ![](images/logo_siig.png)
@@ -115,7 +122,7 @@ confint(edad_promedio)
 
 var_group <- c("provincia", "sexo", "nivel_instruccion", "lee_escribe", "asiste_clases")
 
-var_num <- c("Población con más de 15 años" = "pob_mas15","Edad de las personas" = "edad_pet")
+var_num <- c("Población de 15 años o más" = "pob_mas15","Edad de las personas" = "edad_pet")
 
 operacion <- function(tabla){
   tabla |> 
